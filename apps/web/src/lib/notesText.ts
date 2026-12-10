@@ -13,7 +13,8 @@ export function notesToText(notes: NotesData, ui: UiLang, videoUrl?: string): st
 
   notes.sections.forEach((s, i) => {
     lines.push(`${i + 1}. ${s.heading}  [${formatTime(s.startTime)}]`)
-    s.points.forEach((p) => lines.push(`• ${p}`))
+    s.points.forEach((p) => lines.push(`✓ ${p}`))
+    s.questions?.forEach((q) => lines.push(`Q: ${q.question}\nA: ${q.answer}`))
     s.definitions?.forEach((d) => lines.push(`• ${d.term}: ${d.meaning}`))
     s.formulas?.forEach((f) => lines.push(`• ${f.name ? `${f.name}: ` : ''}${f.formula}`))
     s.tables?.forEach((t) => {
@@ -41,7 +42,8 @@ export function sectionText(notes: NotesData, index: number): string {
   if (!s) return ''
   return [
     s.heading,
-    ...s.points.map((p) => `• ${p}`),
+    ...s.points.map((p) => `✓ ${p}`),
+    ...(s.questions ?? []).map((q) => `Q: ${q.question}\nA: ${q.answer}`),
     ...(s.yaadRakho ?? []).map((y) => `★ ${y}`),
     ...(s.formulas ?? []).map((f) => `∑ ${f.formula}`),
     s.examTip ? `🎯 ${s.examTip}` : ''

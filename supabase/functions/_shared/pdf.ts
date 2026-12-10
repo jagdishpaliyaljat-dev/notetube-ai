@@ -62,12 +62,14 @@ const ACCENTS = [
 
 const LABELS = {
   hi: {
+    eyebrow: 'AI STUDY NOTES',
     inLecture: 'इस लेक्चर में',
     watch: 'लेक्चर देखें',
     chapters: 'चैप्टर',
     mcq: 'MCQ अभ्यास',
     answerKey: 'उत्तर कुंजी',
     quick: 'क्विक रिवीज़न',
+    questions: 'वीडियो के प्रश्न',
     definitions: 'परिभाषाएँ',
     formulas: 'फ़ॉर्मूले',
     yaad: 'याद रखो',
@@ -90,15 +92,21 @@ const LABELS = {
     howTo3: 'आखिरी पेज की क्विक रिवीज़न चेकलिस्ट से रिवीज़न करें।',
     inside: 'इस PDF में',
     timestamps: 'क्लिक करने योग्य टाइमस्टैम्प',
+    nextSteps: 'अगले कदम',
+    next1: 'जिन प्रश्नों के टाइमस्टैम्प छूटे, वे हिस्से दोबारा देखें।',
+    next2: 'हर चैप्टर को बिना नोट्स के एक मिनट में समझाएँ।',
+    next3: '24 घंटे बाद MCQs दोबारा हल करें।',
     difficulty: { easy: 'आसान', medium: 'मध्यम', hard: 'कठिन' }
   },
   en: {
+    eyebrow: 'AI STUDY NOTES',
     inLecture: 'In this lecture',
     watch: 'Watch the lecture',
     chapters: 'Chapters',
     mcq: 'MCQ Practice',
     answerKey: 'Answer Key',
     quick: 'Quick Revision',
+    questions: 'Video Questions',
     definitions: 'Definitions',
     formulas: 'Formulas',
     yaad: 'Yaad Rakho',
@@ -121,15 +129,21 @@ const LABELS = {
     howTo3: 'Use the Quick Revision checklist on the last page.',
     inside: 'Inside this PDF',
     timestamps: 'Clickable timestamps',
+    nextSteps: 'Next steps',
+    next1: 'Re-watch the timestamps for the questions you missed.',
+    next2: 'Explain each chapter aloud in one minute without notes.',
+    next3: 'Retake the MCQs after 24 hours.',
     difficulty: { easy: 'Easy', medium: 'Medium', hard: 'Hard' }
   },
   hinglish: {
+    eyebrow: 'AI STUDY NOTES',
     inLecture: 'In this lecture',
     watch: 'Watch the lecture',
     chapters: 'Chapters',
     mcq: 'MCQ Practice',
     answerKey: 'Answer Key',
     quick: 'Quick Revision',
+    questions: 'Video ke Questions',
     definitions: 'Definitions',
     formulas: 'Formulas',
     yaad: 'Yaad Rakho',
@@ -152,6 +166,10 @@ const LABELS = {
     howTo3: 'Last page ki Quick Revision checklist se revise karo.',
     inside: 'Inside this PDF',
     timestamps: 'Clickable timestamps',
+    nextSteps: 'Next steps',
+    next1: 'Jin questions ke timestamps chhoot gaye, unhe dobara dekho.',
+    next2: 'Har chapter ko bina notes ke ek minute mein explain karo.',
+    next3: '24 hours baad MCQs dobara solve karo.',
     difficulty: { easy: 'Easy', medium: 'Medium', hard: 'Hard' }
   }
 } as const;
@@ -261,6 +279,7 @@ function sanitizeNotes(notes: NotesData, clean: (value: string) => string): Note
       ...section,
       heading: clean(section.heading),
       points: section.points.map(clean),
+      questions: section.questions?.map((item) => ({ question: clean(item.question), answer: clean(item.answer) })),
       definitions: section.definitions?.map((def) => ({ term: clean(def.term), meaning: clean(def.meaning) })),
       formulas: section.formulas?.map((formula) => ({
         ...formula,
@@ -533,6 +552,28 @@ function drawCircleNumber(doc: any, x: number, y: number, number: number | strin
   doc.text(String(number), x - 8, y - 4.3, { width: 16, align: 'center', lineBreak: false });
 }
 
+/** A soft circular tick used as the bullet marker for note lines. */
+function drawTickChip(doc: any, x: number, y: number, accent: Accent, size = 9.2): void {
+  const r = size / 2;
+  doc.save();
+  doc.circle(x + r, y + r, r).lineWidth(0.65).fillAndStroke(accent.soft, accent.border);
+  doc.lineWidth(1.15).strokeColor(accent.main);
+  doc.moveTo(x + r - 2.3, y + r + 0.1);
+  doc.lineTo(x + r - 0.6, y + r + 1.9);
+  doc.lineTo(x + r + 2.6, y + r - 1.9);
+  doc.stroke();
+  doc.restore();
+}
+
+/** Small rounded label such as Q1 used by the MCQ section. */
+function drawQBadge(doc: any, x: number, y: number, label: string, accent: Accent, width = 24): void {
+  doc.save();
+  doc.roundedRect(x, y, width, 14, 3.4).lineWidth(0.7).fillAndStroke(accent.soft, accent.border);
+  doc.restore();
+  setFont(doc, true, 7.8, accent.main);
+  doc.text(label, x, y + 3.2, { width, align: 'center', lineBreak: false });
+}
+
 function drawStar(doc: any, x: number, y: number, color = COLOR.red, size = 7): void {
   // A small hand-drawn five-point star, drawn as a path so we never depend on a glyph.
   const points: Array<[number, number]> = [];
@@ -575,6 +616,16 @@ function drawRoundBox(doc: any, x: number, y: number, w: number, h: number, fill
 function drawCover(doc: any, state: PdfState): void {
   const { notes, labels } = state;
 
+  // Small blue eyebrow gives the cover a designed, editorial feel.
+  setFont(doc, true, 7.4, COLOR.blue);
+  doc.text(labels.eyebrow, MARGIN, doc.y + 2, {
+    width: CONTENT_W,
+    align: 'center',
+    characterSpacing: 2.4,
+    lineBreak: false
+  });
+  doc.y += 20;
+
   // Title.
   setFont(doc, true, 23, COLOR.red);
   const titleWidth = CONTENT_W - 26;
@@ -604,7 +655,7 @@ function drawCover(doc: any, state: PdfState): void {
   doc.circle(MARGIN + 9, headingY + 5.5, 7.6).lineWidth(1).strokeColor(COLOR.red).stroke();
   doc.restore();
   setFont(doc, true, 8.6, COLOR.red);
-  doc.text('!', MARGIN + 5.5, headingY + 1.8, { width: 7, align: 'center', lineBreak: false });
+  doc.text('i', MARGIN + 5.5, headingY + 1.8, { width: 7, align: 'center', lineBreak: false });
 
   setFont(doc, true, 12.2, COLOR.red);
   doc.text(labels.inLecture, MARGIN + 23, headingY, { lineBreak: false });
@@ -680,7 +731,7 @@ function drawCover(doc: any, state: PdfState): void {
     steps.forEach((step, index) => {
       drawCircleNumber(doc, MARGIN + 20, cy + 5, index + 1, ACCENTS[1]);
       setFont(doc, false, 9.4, COLOR.body);
-      doc.text(step, MARGIN + 34, cy, { width: CONTENT_W - 48, lineGap: 2.6, lineBreak: false, ellipsis: true });
+      doc.text(step, MARGIN + 38, cy, { width: CONTENT_W - 52, lineGap: 2.6, lineBreak: false, ellipsis: true });
       cy += stepH;
     });
     doc.y = y + howH + 8;
@@ -716,6 +767,7 @@ function drawCover(doc: any, state: PdfState): void {
     });
     doc.y = ty + tileH * 2 + 6 + 8;
   }
+
 }
 
 /* ------------------------------------------------------------------------- */
@@ -737,6 +789,7 @@ function drawContent(doc: any, state: PdfState): void {
   // page instead of leaving the verify box stranded on a page of its own.
   ensureSpace(doc, state, 560, notes.sections[notes.sections.length - 1]?.startTime ?? 0);
   drawQuickRevision(doc, state);
+  drawNextSteps(doc, state);
   drawVerifyBox(doc, state, notes);
 }
 
@@ -765,19 +818,24 @@ function drawSection(doc: any, state: PdfState, section: Section, number: number
 
   doc.y = headingBottom + 15;
 
-  // Arrow bullets.
+  // Tick bullets: a soft round check before every key point.
   section.points.forEach((point, index) => {
     setFont(doc, false, 10.4, COLOR.body);
-    const height = doc.heightOfString(point, { width: CONTENT_W - 22, lineGap: 3.4 });
+    const height = doc.heightOfString(point, { width: CONTENT_W - 20, lineGap: 3.4 });
     ensureSpace(doc, state, height + 8, section.startTime);
     const y = doc.y;
+    const pointAccent = ACCENTS[index % 2 === 0 ? 0 : 2];
 
-    setFont(doc, true, 10.2, index % 2 === 0 ? COLOR.red : COLOR.green);
-    doc.text('→', MARGIN + 4, y, { lineBreak: false });
+    drawTickChip(doc, MARGIN + 1, y - 0.4, pointAccent);
     setFont(doc, false, 10.4, COLOR.body);
-    doc.text(point, MARGIN + 22, y, { width: CONTENT_W - 22, lineGap: 3.4 });
+    doc.text(point, MARGIN + 20, y, { width: CONTENT_W - 20, lineGap: 3.4 });
     doc.y = Math.max(doc.y, y + height) + 4;
   });
+
+  if (section.questions?.length) {
+    doc.y += 4;
+    drawVideoQuestions(doc, state, section.questions, section.startTime);
+  }
 
   if (section.definitions?.length) {
     doc.y += 3;
@@ -815,6 +873,53 @@ function drawSection(doc: any, state: PdfState, section: Section, number: number
 /* ------------------------------------------------------------------------- */
 /*  Definition / formula / Yaad Rakho / Exam Tip boxes                       */
 /* ------------------------------------------------------------------------- */
+
+/** Q&A blocks used when the video itself asks and answers questions. */
+function drawVideoQuestions(
+  doc: any,
+  state: PdfState,
+  questions: NonNullable<Section['questions']>,
+  time: number
+): void {
+  const { labels } = state;
+  const textX = MARGIN + 31;
+  const textW = CONTENT_W - 44;
+
+  ensureSpace(doc, state, 104, time);
+  const labelY = doc.y;
+  setFont(doc, true, 8, COLOR.purple);
+  doc.text(labels.questions.toUpperCase(), MARGIN + 1, labelY, {
+    characterSpacing: state.notes.language === 'hi' ? 0.2 : 0.8,
+    lineBreak: false
+  });
+  doc.y = labelY + 18;
+
+  for (const item of questions) {
+    setFont(doc, true, 10.1, COLOR.ink);
+    const questionH = doc.heightOfString(item.question, { width: textW, lineGap: 3 });
+    setFont(doc, false, 9.8, COLOR.body);
+    const answerH = doc.heightOfString(item.answer, { width: textW, lineGap: 3.2 });
+    const cardH = 9 + questionH + 7 + answerH + 9;
+
+    ensureSpace(doc, state, cardH + 6, time);
+    const y = doc.y;
+    drawRoundBox(doc, MARGIN, y, CONTENT_W, cardH, COLOR.purpleSoft, COLOR.purpleBorder, 5);
+    doc.save();
+    doc.roundedRect(MARGIN, y, 3.2, cardH, 1.6).fill(COLOR.purple);
+    doc.restore();
+
+    drawCircleNumber(doc, MARGIN + 17, y + 13.5, 'Q', ACCENTS[3]);
+    setFont(doc, true, 10.1, COLOR.ink);
+    doc.text(item.question, textX, y + 8, { width: textW, lineGap: 3 });
+
+    const answerY = y + 8 + questionH + 6;
+    drawCircleNumber(doc, MARGIN + 17, answerY + 4.7, 'A', ACCENTS[2]);
+    setFont(doc, false, 9.8, COLOR.body);
+    doc.text(item.answer, textX, answerY, { width: textW, lineGap: 3.2 });
+
+    doc.y = y + cardH + 6;
+  }
+}
 
 function drawDefinitions(
   doc: any,
@@ -940,10 +1045,9 @@ function drawYaadBox(doc: any, state: PdfState, lines: string[], time: number): 
 
   let cy = y + 17;
   for (const line of lines) {
-    setFont(doc, true, 9.8, COLOR.green);
-    doc.text('→', innerX, cy, { lineBreak: false });
+    drawTickChip(doc, innerX, cy - 0.2, ACCENTS[2], 8.4);
     setFont(doc, false, 9.8, COLOR.body);
-    doc.text(line, innerX + 14, cy, { width: innerW - 12, lineGap: 3.2 });
+    doc.text(line, innerX + 13, cy, { width: innerW - 11, lineGap: 3.2 });
     cy = doc.y + 4;
   }
 
@@ -1067,13 +1171,15 @@ function drawMcqs(doc: any, state: PdfState): void {
   const { notes, labels } = state;
   if (!notes.mcqs.length) return;
 
-  ensureSpace(doc, state, 210, notes.mcqs[0].timestamp);
+  // Start practice on a new page unless at least two full questions fit below
+  // the heading. This keeps the last MCQ from being stranded alone.
+  if (BOTTOM - doc.y < 330) newPage(doc, state, notes.mcqs[0].timestamp);
   const headingY = doc.y;
   drawCircleNumber(doc, MARGIN + 9, headingY + 7, '?', ACCENTS[0]);
   setFont(doc, true, 15, COLOR.red);
   doc.text(`${labels.mcq} · ${notes.mcqs.length}`, MARGIN + 24, headingY, { lineBreak: false });
   wavyRule(doc, MARGIN + 24, A4.width - MARGIN, headingY + 25, COLOR.red, 1);
-  doc.y = headingY + 35;
+  doc.y = headingY + 38;
 
   notes.mcqs.forEach((mcq, index) => {
     drawMcq(doc, state, mcq, index + 1);
@@ -1084,17 +1190,15 @@ function drawMcqs(doc: any, state: PdfState): void {
 
 function drawMcq(doc: any, state: PdfState, mcq: Mcq, number: number): void {
   const { notes, labels } = state;
-  const egText = `${labels.eg} ${number}`;
-  setFont(doc, true, 10.2, COLOR.green);
-  const egW = doc.widthOfString(egText);
+  const badgeW = 24;
 
   // Mukta ships a tall default line box; a negative lineGap keeps MCQ blocks
   // compact like the reference while still allowing wrapped options.
   const MCQ_GAP = -6.5;
   setFont(doc, false, 10.3, COLOR.ink);
-  const questionW = CONTENT_W - egW - 9;
+  const questionW = CONTENT_W - badgeW - 10;
   const questionH = doc.heightOfString(mcq.question, { width: questionW, lineGap: MCQ_GAP });
-  const optionWidth = CONTENT_W - 18;
+  const optionWidth = CONTENT_W - 29;
   setFont(doc, false, 10.1, COLOR.body);
   const optionHeights = mcq.options.map((option) =>
     Math.max(13, doc.heightOfString(option || ' ', { width: optionWidth, lineGap: MCQ_GAP }))
@@ -1104,8 +1208,9 @@ function drawMcq(doc: any, state: PdfState, mcq: Mcq, number: number): void {
   const answerLetter = String.fromCharCode(65 + mcq.correctIndex);
   const answerText = `${labels.answer}: ${answerLetter}. ${mcq.options[mcq.correctIndex] ?? ''}`;
   const pillW = 50;
+  const answerW = CONTENT_W - pillW - 14;
   setFont(doc, true, 9.9, COLOR.green);
-  const answerH = doc.heightOfString(answerText, { width: CONTENT_W - pillW - 10, lineGap: MCQ_GAP });
+  const answerH = doc.heightOfString(answerText, { width: answerW - 10, lineGap: MCQ_GAP });
 
   setFont(doc, true, 9.2, COLOR.muted);
   const solutionLabel = `${labels.solution}:`;
@@ -1119,23 +1224,28 @@ function drawMcq(doc: any, state: PdfState, mcq: Mcq, number: number): void {
   ensureSpace(doc, state, blockH, mcq.timestamp);
   const top = doc.y;
 
-  setFont(doc, true, 10.2, COLOR.green);
-  doc.text(egText, MARGIN, top, { lineBreak: false });
+  drawQBadge(doc, MARGIN, top, `Q${number}`, ACCENTS[2], badgeW);
   setFont(doc, false, 10.3, COLOR.ink);
-  doc.text(mcq.question, MARGIN + egW + 9, top, { width: questionW, lineGap: MCQ_GAP });
-  doc.y = Math.max(doc.y, top + questionH) + 5;
+  doc.text(mcq.question, MARGIN + badgeW + 10, top, { width: questionW, lineGap: MCQ_GAP });
+  doc.y = Math.max(doc.y, top + questionH) + 6;
 
   mcq.options.forEach((option, index) => {
     const letter = String.fromCharCode(65 + index);
     const y = doc.y;
+    setFont(doc, true, 10.1, COLOR.muted);
+    doc.text(`${letter}.`, MARGIN + 13, y, { lineBreak: false });
     setFont(doc, false, 10.1, COLOR.body);
-    doc.text(`${letter}. ${option}`, MARGIN + 13, y, { width: optionWidth, lineGap: MCQ_GAP });
+    doc.text(option, MARGIN + 29, y, { width: optionWidth, lineGap: MCQ_GAP });
     doc.y = Math.max(doc.y, y + (optionHeights[index] ?? 14)) + 1.5;
   });
 
-  // Answer line + timestamp pill.
-  const answerY = doc.y + 3;
-  doc.text(answerText, MARGIN, answerY, { width: CONTENT_W - pillW - 10, lineGap: MCQ_GAP });
+  // Answer line with a soft green highlight + timestamp pill.
+  const answerY = doc.y + 4;
+  doc.save();
+  doc.roundedRect(MARGIN, answerY - 2.5, answerW, answerH + 6, 3).fill(COLOR.greenSoft);
+  doc.restore();
+  setFont(doc, true, 9.9, COLOR.green);
+  doc.text(answerText, MARGIN + 5, answerY, { width: answerW - 10, lineGap: MCQ_GAP });
   drawPill(doc, `▶ ${clock(mcq.timestamp)}`, A4.width - MARGIN - pillW, answerY - 1, pillW, 12.5, COLOR.pill, '#ffffff', 7);
   doc.link(A4.width - MARGIN - pillW - 2, answerY - 3, pillW + 4, 17, videoLink(notes.videoId, mcq.timestamp));
   doc.y = Math.max(doc.y, answerY + answerH) + 6;
@@ -1219,14 +1329,39 @@ function drawQuickRevision(doc: any, state: PdfState): void {
     const y = doc.y;
 
     doc.save();
-    doc.lineWidth(0.8).strokeColor(COLOR.checkbox);
-    doc.rect(MARGIN + 1, y + 2, 7.4, 7.4).stroke();
+    doc.lineWidth(0.8).strokeColor(COLOR.checkbox).fillColor('#fbfcfe');
+    doc.roundedRect(MARGIN + 1, y + 2, 7.6, 7.6, 1.6).fillAndStroke();
     doc.restore();
 
     setFont(doc, false, 9.9, COLOR.body);
     doc.text(line, MARGIN + 20, y, { width: textW, lineGap: 3.6 });
     doc.y = Math.max(doc.y, y + height) + 6;
   });
+}
+
+function drawNextSteps(doc: any, state: PdfState): void {
+  const { labels } = state;
+  const steps = [labels.next1, labels.next2, labels.next3];
+  const height = 20 + steps.length * 17 + 6;
+
+  ensureSpace(doc, state, height + 10, state.headerTime);
+  const y = doc.y + 4;
+  drawRoundBox(doc, MARGIN, y, CONTENT_W, height, COLOR.blueSoft, COLOR.blueBorder, 5);
+
+  setFont(doc, true, 7.4, COLOR.blue);
+  doc.text(labels.nextSteps.toUpperCase(), MARGIN + 13, y + 6, { characterSpacing: 0.8, lineBreak: false });
+
+  let cy = y + 18;
+  for (const step of steps) {
+    doc.save();
+    doc.circle(MARGIN + 17, cy + 5, 4.6).lineWidth(0.8).strokeColor(COLOR.blue).stroke();
+    doc.restore();
+    setFont(doc, false, 9.4, COLOR.body);
+    doc.text(step, MARGIN + 30, cy, { width: CONTENT_W - 44, lineGap: 2.6, lineBreak: false, ellipsis: true });
+    cy += 17;
+  }
+
+  doc.y = y + height + 8;
 }
 
 function drawVerifyBox(doc: any, state: PdfState, notes: NotesData): void {

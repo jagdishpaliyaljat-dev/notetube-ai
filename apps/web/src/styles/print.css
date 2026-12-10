@@ -10,7 +10,7 @@
 }
 
 /* The fallback print view mirrors the AkashNiti-style PDF: white paper,
-   coloured section headings, arrow bullets, timestamp pills and tinted boxes. */
+   coloured section headings, tick bullets, timestamp pills and tinted boxes. */
 .print-doc {
   font-family: "Inter Variable", "Noto Sans Devanagari Variable", ui-sans-serif, system-ui, sans-serif;
   color: #252a33;
@@ -222,6 +222,58 @@
 .print-arrow {
   flex-shrink: 0;
   font-weight: 800;
+}
+
+.print-tick {
+  display: inline-grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 11px;
+  height: 11px;
+  margin-top: 4px;
+  border: 0.7px solid currentColor;
+  border-radius: 50%;
+  font-size: 7.5px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.print-tick-red {
+  color: #cf2f2f;
+  background: #fff5f5;
+}
+
+.print-tick-green {
+  color: #1c8a58;
+  background: #f1fbf5;
+}
+
+.print-questions {
+  background: #f8f4ff;
+  border-color: #c2abe3;
+}
+
+.print-qbadge {
+  display: inline-grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 15px;
+  height: 15px;
+  border: 0.7px solid currentColor;
+  border-radius: 50%;
+  font-size: 7.5px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.print-qbadge-q {
+  color: #6d43a6;
+  background: #ffffff;
+}
+
+.print-qbadge-a {
+  color: #1c8a58;
+  background: #ffffff;
 }
 
 .print-box {

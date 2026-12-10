@@ -9,7 +9,8 @@ import type {
   NotesData,
   NotesLang,
   NotesStyle,
-  Section
+  Section,
+  VideoQuestion
 } from './types.ts';
 
 type Json = Record<string, unknown>;
@@ -54,7 +55,21 @@ export function normalizeSections(
     if (!heading) continue;
     const startTime = Math.round(clamp(Number(s.startTime), 0, opts.durationSec || 86_400));
     const points = strList(s.points, opts.maxPoints);
-    if (!points.length) continue;
+
+    const questions: VideoQuestion[] = [];
+    if (Array.isArray(s.questions)) {
+      for (const rawQuestion of s.questions.slice(0, 6)) {
+        const q = rawQuestion as Json;
+        const question = clean(q?.question).slice(0, 500);
+        const answer = clean(q?.answer).slice(0, 800);
+        if (question.length < 8 || answer.length < 2) continue;
+        if (questions.some((item) => item.question.toLowerCase() === question.toLowerCase())) continue;
+        questions.push({ question, answer });
+      }
+    }
+
+    // A pure doubt-solving video can have questions with no separate bullets.
+    if (!points.length && !questions.length) continue;
 
     const definitions: Definition[] = [];
     if (Array.isArray(s.definitions)) {
@@ -108,6 +123,7 @@ export function normalizeSections(
       startTime: Number.isFinite(Number(s.startTime)) ? startTime : Math.round(opts.fallbackStart),
       points
     };
+    if (questions.length) section.questions = questions;
     if (definitions.length) section.definitions = definitions;
     if (formulas.length) section.formulas = formulas;
     const yaadRakho = strList(s.yaadRakho, 4);
@@ -132,7 +148,11 @@ export function mergeSections(sections: Section[]): Section[] {
     const key = section.heading.toLowerCase().replace(/[^a-z0-9\u0900-\u097f]+/g, ' ').trim();
     const existing = byKey.get(key);
     if (!existing) {
-      const copy: Section = { ...section, points: [...section.points] };
+      const copy: Section = {
+        ...section,
+        points: [...section.points],
+        questions: section.questions?.map((item) => ({ ...item }))
+      };
       byKey.set(key, copy);
       out.push(copy);
       continue;
@@ -140,6 +160,15 @@ export function mergeSections(sections: Section[]): Section[] {
     existing.startTime = Math.min(existing.startTime, section.startTime);
     for (const p of section.points) {
       if (!existing.points.some((x) => x.toLowerCase() === p.toLowerCase())) existing.points.push(p);
+    }
+    if (section.questions?.length) {
+      const questions = existing.questions ?? [];
+      for (const question of section.questions) {
+        if (!questions.some((x) => x.question.toLowerCase() === question.question.toLowerCase())) {
+          questions.push(question);
+        }
+      }
+      existing.questions = questions;
     }
     if (section.definitions?.length) existing.definitions = [...(existing.definitions ?? []), ...section.definitions];
     if (section.formulas?.length) existing.formulas = [...(existing.formulas ?? []), ...section.formulas];

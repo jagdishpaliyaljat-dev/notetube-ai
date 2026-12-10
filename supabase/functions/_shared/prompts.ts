@@ -28,10 +28,10 @@ function styleRules(style: NotesStyle, language: NotesLang): string {
   const base = languageRules(language);
   if (style === 'short') {
     return `${base}
-STYLE: Short revision notes. 3-6 crisp bullet points per section, only the most exam-relevant facts. No extra examples unless they carry a formula or date.`;
+STYLE: Short revision notes. 3-6 crisp bullet points per section, only the most exam-relevant facts. No extra examples unless they carry a formula or date. If the video is a Q&A or doubt-solving session, prefer 2-4 question-answer pairs over generic bullets.`;
   }
   return `${base}
-STYLE: Detailed topper notes. 6-12 bullet points per section. Each bullet is one complete, self-contained fact. Include every definition, formula, date, name and number that appears in the source. Add a short example only when the video uses one.`;
+STYLE: Detailed topper notes. 6-12 bullet points per section. Each bullet is one complete, self-contained fact. Include every definition, formula, date, name and number that appears in the source. Add a short example only when the video uses one. If the video is a Q&A or doubt-solving session, capture the questions and their full answers instead of flattening them into generic bullets.`;
 }
 
 export const NOTES_SYSTEM = `You are an expert Indian exam-prep teacher who converts a YouTube lecture transcript into topper-style study notes.
@@ -46,7 +46,9 @@ Non-negotiable rules:
 7. "Yaad Rakho" holds 1-3 memory tricks, mnemonics or must-not-forget facts grounded in the content. Do not invent mnemonics that add new facts.
 8. "Exam Tip" is one line about how this topic is asked or what students commonly get wrong — only if it follows from the content.
 9. Tables only for real comparisons/lists in the video (e.g. processes vs products). Never force a table.
-10. Output valid JSON only, matching the requested shape. No markdown, no comments.`;
+10. Output valid JSON only, matching the requested shape. No markdown, no comments.
+11. Mirror the video's teaching format. If the video asks questions, solves doubts, or works through problems/numericals, store those as "questions" with the answer the video gives. If the video is pure theory, leave "questions" empty and put the concepts in "points".
+12. Never invent a question or an answer. A question must actually be asked or solved in the video, and its answer must use only the video's facts, steps and numbers.`;
 
 export function notesChunkPrompt(input: {
   language: NotesLang;
@@ -76,6 +78,7 @@ Return JSON:
       "heading": "specific chapter/topic heading",
       "startTime": 123,
       "points": ["complete fact", "..."],
+      "questions": [{"question": "question the video asks", "answer": "answer the video gives"}],
       "definitions": [{"term": "...", "meaning": "..."}],
       "formulas": [{"name": "...", "formula": "...", "note": "..."}],
       "yaadRakho": ["..."],
@@ -91,6 +94,8 @@ Rules for this response:
 - startTime is an integer number of SECONDS from the video start (not a clock string).
 - revision: 2-4 short lines that capture this part's most important facts.
 - Bullet points must not repeat across sections.
+- questions: 1-4 pairs only when the video actually asks or solves them in this part. Keep the question and the complete answer/solution; never invent a question. Omit the key for pure theory.
+- If this part is mostly Q&A or problem-solving, questions may carry the section and points can be few.
 
 TRANSCRIPT PART (${from}-${to}):
 ${input.transcript}`;
@@ -101,11 +106,17 @@ export function summaryPrompt(input: {
   style: NotesStyle;
   videoTitle: string;
   durationSec: number;
-  sections: { heading: string; startTime: number; points: string[] }[];
+  sections: { heading: string; startTime: number; points: string[]; questions?: { question: string; answer: string }[] }[];
   revision: string[];
 }): string {
   const outline = input.sections
-    .map((s) => `[${formatClock(s.startTime)}] ${s.heading}\n- ${s.points.slice(0, 8).join('\n- ')}`)
+    .map((s) => {
+      const questions = (s.questions ?? [])
+        .slice(0, 4)
+        .map((q) => `Q: ${q.question}\nA: ${q.answer}`)
+        .join('\n');
+      return `[${formatClock(s.startTime)}] ${s.heading}\n- ${s.points.slice(0, 8).join('\n- ')}${questions ? `\n${questions}` : ''}`;
+    })
     .join('\n\n');
   return `Write the overview and quick-revision block for these study notes.
 
@@ -136,13 +147,21 @@ export function mcqPrompt(input: {
   count: number;
   videoTitle: string;
   durationSec: number;
-  sections: { heading: string; startTime: number; points: string[]; definitions?: { term: string; meaning: string }[]; formulas?: { formula: string }[] }[];
+  sections: {
+    heading: string;
+    startTime: number;
+    points: string[];
+    questions?: { question: string; answer: string }[];
+    definitions?: { term: string; meaning: string }[];
+    formulas?: { formula: string }[];
+  }[];
 }): string {
   const content = input.sections
     .map((s) => {
       const defs = (s.definitions ?? []).map((d) => `${d.term}: ${d.meaning}`).join(' | ');
       const formulas = (s.formulas ?? []).map((f) => f.formula).join(' | ');
-      return `[${formatClock(s.startTime)}] ${s.heading}\n- ${s.points.join('\n- ')}${defs ? `\nDefinitions: ${defs}` : ''}${formulas ? `\nFormulas: ${formulas}` : ''}`;
+      const questions = (s.questions ?? []).map((q) => `Q: ${q.question}\nA: ${q.answer}`).join('\n');
+      return `[${formatClock(s.startTime)}] ${s.heading}\n- ${s.points.join('\n- ')}${questions ? `\n${questions}` : ''}${defs ? `\nDefinitions: ${defs}` : ''}${formulas ? `\nFormulas: ${formulas}` : ''}`;
     })
     .join('\n\n');
 

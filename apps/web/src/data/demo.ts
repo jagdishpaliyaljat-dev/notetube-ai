@@ -120,6 +120,16 @@ const en: DemoContent = {
         'RuBisCO fixes CO₂ onto RuBP, producing two molecules of 3-phosphoglyceric acid (3-PGA).',
         'Six turns of the cycle produce one molecule of glucose.'
       ],
+      questions: [
+        {
+          question: 'What does RuBisCO fix, and what is the first stable product?',
+          answer: 'RuBisCO fixes CO₂ onto RuBP and produces two molecules of 3-PGA — the first stable 3-carbon product.'
+        },
+        {
+          question: 'How many turns of the Calvin cycle make one glucose?',
+          answer: 'Six turns: three CO₂ are needed for one G3P, and two G3P molecules make one glucose.'
+        }
+      ],
       formulas: [
         {
           name: 'Carbon fixation',
@@ -387,6 +397,16 @@ const hi: DemoContent = {
         'RuBisCO, RuBP पर CO₂ जोड़ता है और 3-फॉस्फोग्लिसरिक अम्ल (3-PGA) के दो अणु बनते हैं।',
         'चक्र के छह चक्कर से ग्लूकोज़ का एक अणु बनता है।'
       ],
+      questions: [
+        {
+          question: 'RuBisCO क्या स्थिर करता है और पहला स्थिर उत्पाद क्या बनता है?',
+          answer: 'RuBisCO, RuBP पर CO₂ जोड़ता है और 3-PGA के दो अणु बनते हैं — यही पहला स्थिर 3-कार्बन उत्पाद है।'
+        },
+        {
+          question: 'एक ग्लूकोज़ बनाने के लिए कैल्विन चक्र के कितने चक्कर चाहिए?',
+          answer: 'छह चक्कर — एक G3P के लिए 3 CO₂ चाहिए, और दो G3P से एक ग्लूकोज़ बनता है।'
+        }
+      ],
       formulas: [
         {
           name: 'कार्बन स्थिरीकरण',
@@ -638,6 +658,16 @@ const hinglish: DemoContent = {
         'Teen steps: carbon fixation, reduction aur RuBP ka regeneration.',
         'RuBisCO RuBP par CO₂ fix karta hai aur 3-phosphoglyceric acid (3-PGA) ke do molecules bante hain.',
         'Cycle ke chhe turns se glucose ka ek molecule banta hai.'
+      ],
+      questions: [
+        {
+          question: 'RuBisCO kya fix karta hai aur pehla stable product kya banta hai?',
+          answer: 'RuBisCO RuBP par CO₂ fix karta hai aur 3-PGA ke do molecules banate hain — yahi pehla stable 3-carbon product hai.'
+        },
+        {
+          question: 'Ek glucose banane ke liye Calvin cycle ke kitne turns chahiye?',
+          answer: 'Chhe turns — ek G3P ke liye 3 CO₂ chahiye, aur do G3P se ek glucose banta hai.'
+        }
       ],
       formulas: [
         {

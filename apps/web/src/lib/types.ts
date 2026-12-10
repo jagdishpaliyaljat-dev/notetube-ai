@@ -59,10 +59,17 @@ export interface SubSection {
   points: string[]
 }
 
+/** A question the video itself asks and answers (doubt-solving, Q&A, numericals). */
+export interface VideoQuestion {
+  question: string
+  answer: string
+}
+
 export interface Section {
   heading: string
   startTime: number
   points: string[]
+  questions?: VideoQuestion[]
   definitions?: Definition[]
   formulas?: Formula[]
   yaadRakho?: string[]

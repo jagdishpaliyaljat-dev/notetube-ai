@@ -188,11 +188,31 @@ export function PrintScreen() {
               <ul className="mt-3 space-y-2">
                 {section.points.map((p, pi) => (
                   <li key={pi} className="flex gap-2.5 text-[11.5px] leading-[1.75]">
-                    <span className={`print-arrow ${pi % 2 === 0 ? 'text-[#cf2f2f]' : 'text-[#1c8a58]'}`}>→</span>
+                    <span className={`print-tick ${pi % 2 === 0 ? 'print-tick-red' : 'print-tick-green'}`}>✓</span>
                     <span>{p}</span>
                   </li>
                 ))}
               </ul>
+
+              {section.questions?.length ? (
+                <div className="print-box print-questions mt-3">
+                  <p className="print-box-label text-[#6d43a6]">{t(ui, 'notes.questions')}</p>
+                  <div className="mt-1.5 space-y-2">
+                    {section.questions.map((qa, qi) => (
+                      <div key={qi}>
+                        <p className="flex gap-2 text-[11px] font-semibold leading-[1.65]">
+                          <span className="print-qbadge print-qbadge-q">Q</span>
+                          <span>{qa.question}</span>
+                        </p>
+                        <p className="mt-0.5 flex gap-2 text-[10.5px] leading-[1.65] text-[#343943]">
+                          <span className="print-qbadge print-qbadge-a">A</span>
+                          <span>{qa.answer}</span>
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ) : null}
 
               {section.definitions?.length ? (
                 <div className="print-box print-def mt-3">

@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react'
 import {
   BookOpen,
   FunctionSquare,
+  HelpCircle,
   Lightbulb,
   ListChecks,
   Quote,
@@ -9,7 +10,7 @@ import {
   Target
 } from 'lucide-react'
 import { formatTime, youtubeUrlAt } from '@/lib/format'
-import type { Definition, Formula, NoteTable, NotesData, Section } from '@/lib/types'
+import type { Definition, Formula, NoteTable, NotesData, Section, VideoQuestion } from '@/lib/types'
 import { usePlayer } from './YouTubePlayer'
 import { usePrefs } from '@/store/prefs'
 import { t } from '@/lib/i18n'
@@ -182,6 +183,36 @@ function Formulas({ items, query }: { items: Formula[]; query?: string }) {
   )
 }
 
+function VideoQuestions({ items, query }: { items: VideoQuestion[]; query?: string }) {
+  const ui = usePrefs((s) => s.uiLang)
+  return (
+    <Box tone="accent" icon={<HelpCircle className="h-3.5 w-3.5" />} title={t(ui, 'notes.questions')}>
+      <div className="space-y-2.5">
+        {items.map((item, i) => (
+          <div key={i} className="rounded-xl bg-surface/70 p-2.5">
+            <p className="flex gap-2 text-[13.5px] font-semibold leading-snug text-ink">
+              <span className="mt-[1px] grid h-[18px] w-[18px] shrink-0 place-items-center rounded-full bg-accent/12 text-[9px] font-extrabold text-accent">
+                Q
+              </span>
+              <span>
+                <RichText text={item.question} query={query} />
+              </span>
+            </p>
+            <p className="mt-1.5 flex gap-2 text-[13px] leading-[1.65] text-muted">
+              <span className="mt-[1px] grid h-[18px] w-[18px] shrink-0 place-items-center rounded-full bg-good/12 text-[9px] font-extrabold text-good">
+                A
+              </span>
+              <span>
+                <RichText text={item.answer} query={query} />
+              </span>
+            </p>
+          </div>
+        ))}
+      </div>
+    </Box>
+  )
+}
+
 function YaadRakho({ items, query }: { items: string[]; query?: string }) {
   const ui = usePrefs((s) => s.uiLang)
   return (
@@ -281,6 +312,7 @@ function SectionBlock({ section, index, videoId, query, onSeek }: { section: Sec
       </div>
 
       <PointList points={section.points} query={query} />
+      {section.questions?.length ? <VideoQuestions items={section.questions} query={query} /> : null}
 
       {section.subsections?.map((sub, i) => (
         <div key={i} className="mt-4 rounded-2xl bg-surface2/50 p-3">

@@ -630,7 +630,12 @@ async function stageSummary(job: JobRow): Promise<JobApi> {
         style: job.style,
         videoTitle: job.title ?? '',
         durationSec: job.duration_sec ?? 0,
-        sections: merged.map((s) => ({ heading: s.heading, startTime: s.startTime, points: s.points })),
+        sections: merged.map((s) => ({
+          heading: s.heading,
+          startTime: s.startTime,
+          points: s.points,
+          questions: s.questions
+        })),
         revision
       }),
       temperature: 0.3,
@@ -699,6 +704,7 @@ async function stageMcqs(job: JobRow): Promise<JobApi> {
         heading: s.heading,
         startTime: s.startTime,
         points: s.points,
+        questions: s.questions,
         definitions: s.definitions,
         formulas: s.formulas
       }))

@@ -8,7 +8,7 @@ import type { NotesData } from '../_shared/types.ts';
 
 // Bump this whenever the renderer's visual output changes. It is part of the
 // storage path, so a redesign never serves a previously cached PDF.
-const RENDER_VERSION = 'v3-akashniti';
+const RENDER_VERSION = 'v4-akashniti';
 
 function safeName(title: string): string {
   return (
