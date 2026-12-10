@@ -26,3 +26,6 @@ Thumbs.db
 coverage/
 *.log
 deno.lock
+
+# local APK downloads
+release/
