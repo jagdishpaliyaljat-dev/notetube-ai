@@ -97,8 +97,6 @@ Server PDFs need the Edge Function, but the renderer can be exercised directly w
 
 ```bash
 cd /tmp && mkdir -p pdfprobe && cd pdfprobe
-# download a real thumbnail
-curl -fsSL -o thumb.jpg "https://i.ytimg.com/vi/sQK3Yr4Sc_k/maxresdefault.jpg"
 # write a probe that imports _shared/pdf.ts + types.ts with realistic Hindi notes
 deno run --allow-read --allow-write --allow-env --allow-net probe.ts
 ```
@@ -108,8 +106,7 @@ Probe content should include:
 - 7+ sections with 4–6 bullets each, definitions, formulas, Yaad Rakho, Exam Tip, and one
   multi-row table;
 - 10 MCQs with long options and explanations;
-- 10–15 summary lines;
-- a 1280×720 JPEG thumbnail.
+- 10–15 summary lines.
 
 Inspect:
 
@@ -123,9 +120,13 @@ strings out.pdf | grep -o "https://youtu.be/.*?t=[0-9]*" | sort -u
 Checklist:
 
 - [ ] A4 portrait; no blank pages; footer page numbers sequential.
-- [ ] Cover: thumbnail, title, channel, date, overview, verify link; no clipped text.
+- [ ] Cover is a handwritten notebook page: no video thumbnail, title/meta/overview/verify
+      link fit without clipping.
+- [ ] Ruled paper and red margin render on every page; text never sits under a page
+      background drawn later.
 - [ ] Devanagari shaping correct (conjuncts, matras); Latin text unaffected.
-- [ ] Arrows, ▶, ✓, ✗ render as glyphs, never boxes.
+- [ ] Subscripts/superscripts (H₂O, C₆H₁₂O₆) keep their digits; arrows, ▶, ✓, ✗ render as
+      glyphs, never boxes.
 - [ ] Headings never orphaned at the bottom of a page.
 - [ ] Tables repeat their header row when split; cells wrap without overlap.
 - [ ] Definition/formula/Yaad Rakho/Exam Tip boxes never split awkwardly.

@@ -138,9 +138,8 @@ Concurrency and recovery:
 
 1. Builds the storage path `pdfs/<userId>/<notesId>-<updatedAtMs>.pdf`.
 2. Returns a signed URL if that exact revision is already stored.
-3. Fetches the YouTube thumbnail (JPEG/PNG, ≤2.5 MB) with an 8 s timeout.
-4. Renders A4 with pdfkit and embedded fonts, uploads with the service role.
-5. Returns a 1-hour signed URL with a sanitized download filename.
+3. Renders the handwritten A4 notebook with pdfkit and embedded fonts, uploads with the service role.
+4. Returns a 1-hour signed URL with a sanitized download filename.
 
 Any render failure returns `PDF_FAILED`; the client falls back to `/print/:id`, which uses
 `window.print()` and `styles/print.css`. The PDF function never trusts a client-supplied
@@ -279,12 +278,16 @@ edge-level IP rate limiting; both are product decisions, not schema changes.
 
 - pdfkit + fontkit, buffered in memory (no `createWriteStream` in Edge Functions).
 - Fonts are base64 modules (`_shared/fonts.ts`) because the runtime cannot read files.
-  Mukta covers Devanagari + Latin; Noto Sans Symbols/Symbols 2 subsets add arrows, ▶, ✓, ✗.
+  Kalam is the handwriting face; Noto Sans Symbols/Symbols 2 add arrows, ▶, ✓, ✗, and
+  Mukta donates the subscript digits that Kalam lacks.
 - A sanitizer checks `hasGlyphForCodePoint` and drops unsupported characters, so no tofu.
+- Every page is drawn as ruled notebook paper with a red margin before content, so text
+  never sits on top of a page background drawn later.
 - Layout is manual: A4, fixed margins, page headers/footers, section headings kept with
   their first bullet, tables repeat headers, MCQ explanations reserve space.
 - Timestamps are `youtu.be/<id>?t=<seconds>` link annotations in both notes and MCQs.
-- Cover: thumbnail, title, channel, date, stats, overview, verify link.
+- Cover: handwritten title with highlighter, stamp, channel/date, stats, overview and the
+  verify link. There is deliberately no video thumbnail.
 
 ## PWA and offline
 

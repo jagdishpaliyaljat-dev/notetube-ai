@@ -1,12 +1,13 @@
 // @ts-nocheck — pdfkit ships no Deno types; this module keeps the PDF layout in one place.
 /**
- * A4 study-notes PDF renderer.
+ * A4 handwritten study-notes PDF.
  *
- * - pdfkit + fontkit shape Devanagari correctly (fontkit auto-detects the script).
- * - Mukta is embedded from base64 because Edge Functions cannot
- *   read files from disk at runtime.
- * - Every timestamp becomes a clickable link to `youtu.be/<id>?t=<seconds>`.
- * - Page numbers are added after the body using buffered pages.
+ * - Kalam (Devanagari + Latin) gives the notebook handwriting feel. Its base64
+ *   payload lives in `fonts.ts` because Edge Functions cannot read disk files.
+ * - Every page gets cream paper, ruled lines and a red margin before content is
+ *   drawn, so the notes look like a topper's notebook rather than a document.
+ * - No video thumbnail: the cover is the first handwritten page.
+ * - Every timestamp is a clickable `youtu.be/<id>?t=<seconds>` link.
  */
 
 import PDFDocument from 'npm:pdfkit@0.21.0';
@@ -14,26 +15,31 @@ import { FONT_BOLD, FONT_REGULAR } from './fonts.ts';
 import type { Mcq, NotesData, Section } from './types.ts';
 
 const A4 = { width: 595.28, height: 841.89 };
-const MARGIN = 46;
+const MARGIN = 52;
 const CONTENT_W = A4.width - MARGIN * 2;
 const FOOTER_H = 34;
 const BOTTOM = A4.height - MARGIN - FOOTER_H;
+const RULE_GAP = 27;
 
 const COLOR = {
-  ink: '#17161f',
-  body: '#34313f',
-  muted: '#6f6b80',
-  line: '#e3dff0',
-  accent: '#5f4bdb',
-  accentSoft: '#efeaff',
-  good: '#0e7a5f',
-  goodSoft: '#e8f7f1',
-  warn: '#8a5b00',
-  warnSoft: '#fff6dd',
-  tip: '#1d4f91',
-  tipSoft: '#eaf2fd',
-  tableHead: '#ece8fb',
-  soft: '#f7f6fb'
+  paper: '#fffdf5',
+  rule: '#dbe7f3',
+  margin: '#eeb5b0',
+  ink: '#1d2b49',
+  body: '#27354d',
+  muted: '#788193',
+  accent: '#b33a2f',
+  accentSoft: '#fbe9e5',
+  highlight: '#f9e3a4',
+  good: '#146b50',
+  goodSoft: '#e4f5ed',
+  warn: '#9a5a05',
+  warnSoft: '#fdf2d4',
+  tip: '#2458a6',
+  tipSoft: '#e9f1ff',
+  tableHead: '#fbecc3',
+  soft: '#fffaeb',
+  border: '#e4d9bd'
 };
 
 const LABELS = {
@@ -97,7 +103,6 @@ export type PdfLang = keyof typeof LABELS;
 
 export interface PdfInput {
   notes: NotesData;
-  thumbnail?: Uint8Array | null;
   generatedAt?: Date;
 }
 
@@ -138,6 +143,7 @@ const GLYPH_FALLBACK: Record<string, string> = {
   '⇒': '→', '⟶': '→', '➜': '→', '➔': '→', '➝': '→', '➞': '→', '➡': '→', '➢': '→', '➤': '→',
   '↦': '→', '⇢': '→', '⬅': '←', '⬆': '↑', '⬇': '↓',
   '✔': '✓', '☑': '✓', '✅': '✓', '✘': '✗', '✖': '✗', '❌': '✗', '❎': '✗',
+  '🎯': '*', '📌': '•', '💡': '!', '⚡': '!', '🔥': '*', '📚': '*', '🧠': '*', '🚀': '→',
   'ₙ': 'n', '′': "'", '″': '"', '\u00a0': ' ', '\u2009': ' ', '\u202f': ' '
 };
 
@@ -216,8 +222,8 @@ export async function renderNotesPdf(input: PdfInput): Promise<Uint8Array> {
     }
   });
 
-  doc.registerFont('Mukta', decodeBase64(FONT_REGULAR));
-  doc.registerFont('MuktaBold', decodeBase64(FONT_BOLD));
+  doc.registerFont('Kalam', decodeBase64(FONT_REGULAR));
+  doc.registerFont('KalamBold', decodeBase64(FONT_BOLD));
 
   const chunks: Uint8Array[] = [];
   const done = new Promise<Uint8Array>((resolve, reject) => {
@@ -235,11 +241,18 @@ export async function renderNotesPdf(input: PdfInput): Promise<Uint8Array> {
     doc.on('error', reject);
   });
 
-  doc.font('Mukta');
+  doc.font('Kalam');
   activeHeader = null;
+
+  // The constructor has already created page 1; every later page gets paper
+  // before its content through the pageAdded listener.
+  drawPaper(doc);
+  doc.on('pageAdded', () => drawPaper(doc));
+
   const coverageFont = doc._font?.font;
   const notes = coverageFont ? sanitizeNotes(input.notes, makeSanitizer(coverageFont)) : input.notes;
-  drawCover(doc, notes, labels, generatedAt, input.thumbnail ?? null);
+
+  drawCover(doc, notes, labels, generatedAt);
   drawContent(doc, notes, labels);
   drawFooters(doc, notes, labels);
   doc.end();
@@ -247,11 +260,29 @@ export async function renderNotesPdf(input: PdfInput): Promise<Uint8Array> {
 }
 
 /* ------------------------------------------------------------------------- */
-/*  Text helpers                                                             */
+/*  Paper and text helpers                                                   */
 /* ------------------------------------------------------------------------- */
 
-function setFont(doc: any, bold = false, size = 9.5, color = COLOR.body): void {
-  doc.font(bold ? 'MuktaBold' : 'Mukta').fontSize(size).fillColor(color);
+function drawPaper(doc: any): void {
+  doc.save();
+  doc.rect(0, 0, A4.width, A4.height).fill(COLOR.paper);
+
+  // Ruled notebook lines.
+  doc.lineWidth(0.55).strokeColor(COLOR.rule);
+  for (let y = 118; y < A4.height - 24; y += RULE_GAP) {
+    doc.moveTo(36, y).lineTo(A4.width - 28, y).stroke();
+  }
+
+  // Red margin line and punch holes.
+  doc.moveTo(40, 38).lineTo(40, A4.height - 30).lineWidth(1).strokeColor(COLOR.margin).stroke();
+  doc.fillColor('#f1ecdd');
+  doc.circle(20, 250, 4).fill();
+  doc.circle(20, 592, 4).fill();
+  doc.restore();
+}
+
+function setFont(doc: any, bold = false, size = 11.2, color = COLOR.body): void {
+  doc.font(bold ? 'KalamBold' : 'Kalam').fontSize(size).fillColor(color);
 }
 
 let activeHeader: (() => void) | null = null;
@@ -263,58 +294,66 @@ function ensureSpace(doc: any, height: number, header?: () => void): void {
   if (draw) draw();
 }
 
-function label(doc: any, text: string, color = COLOR.accent, size = 8): void {
-  setFont(doc, true, size, color);
-  doc.text(text.toUpperCase(), MARGIN, doc.y, { characterSpacing: 1.1 });
+function wavyRule(doc: any, x1: number, x2: number, y: number, color = COLOR.rule, width = 0.8): void {
+  doc.save();
+  doc.lineWidth(width).strokeColor(color);
+  const step = 18;
+  for (let x = x1; x < x2; x += step) {
+    const end = Math.min(x + step, x2);
+    doc.moveTo(x, y);
+    doc.bezierCurveTo(x + (end - x) * 0.25, y - 2, x + (end - x) * 0.75, y + 2, end, y);
+    doc.stroke();
+  }
+  doc.restore();
+}
+
+function handCircle(doc: any, x: number, y: number, radius: number, color = COLOR.accent): void {
+  doc.save();
+  doc.lineWidth(1.25).strokeColor(color);
+  doc.ellipse(x, y, radius + 0.6, radius - 0.3).stroke();
+  doc.restore();
 }
 
 function paragraph(doc: any, text: string, opts: { size?: number; bold?: boolean; color?: string; gap?: number; x?: number; width?: number } = {}): void {
-  setFont(doc, opts.bold ?? false, opts.size ?? 9.5, opts.color ?? COLOR.body);
+  setFont(doc, opts.bold ?? false, opts.size ?? 11.2, opts.color ?? COLOR.body);
   doc.text(text, opts.x ?? MARGIN, doc.y, {
     width: opts.width ?? CONTENT_W,
-    lineGap: opts.gap ?? 2.4,
+    lineGap: opts.gap ?? 4,
     align: 'left'
   });
 }
 
-function heading(doc: any, text: string, color = COLOR.ink, size = 15): void {
+function heading(doc: any, text: string, color = COLOR.ink, size = 18): void {
   setFont(doc, true, size, color);
-  ensureSpace(doc, size + 18);
-  doc.text(text, MARGIN, doc.y, { width: CONTENT_W, lineGap: 2 });
-}
-
-function sectionRule(doc: any): void {
-  const y = doc.y + 6;
-  doc.moveTo(MARGIN, y).lineTo(A4.width - MARGIN, y).lineWidth(0.8).strokeColor(COLOR.line).stroke();
-  doc.y = y + 10;
-}
-
-function box(doc: any, height: number, fill: string, stroke = fill): { x: number; y: number; w: number; h: number } {
+  const height = doc.heightOfString(text, { width: CONTENT_W, lineGap: 3 });
+  ensureSpace(doc, height + 22);
   const y = doc.y;
-  doc.roundedRect(MARGIN, y, CONTENT_W, height, 9).fillAndStroke(fill, stroke);
-  return { x: MARGIN, y, w: CONTENT_W, h: height };
+  doc.text(text, MARGIN, y, { width: CONTENT_W, lineGap: 3 });
+  const endX = Math.min(A4.width - MARGIN, MARGIN + Math.max(120, doc.widthOfString(text) + 12));
+  wavyRule(doc, MARGIN, endX, y + height + 4, COLOR.accent, 1.2);
+  doc.y = y + height + 16;
 }
 
 function timedHeading(doc: any, headingText: string, startTime: number, videoId: string): void {
-  const size = 12.5;
+  const size = 15;
   setFont(doc, true, size, COLOR.ink);
   const stamp = `▶ ${clock(startTime)}`;
-  setFont(doc, false, 8.8, COLOR.accent);
+  setFont(doc, false, 10, COLOR.accent);
   const stampWidth = doc.widthOfString(stamp);
-  const textWidth = CONTENT_W - stampWidth - 14;
-  const textHeight = doc.heightOfString(headingText, { width: textWidth, lineGap: 1.5 });
-  ensureSpace(doc, Math.max(textHeight, 16) + 12);
+  const textWidth = CONTENT_W - stampWidth - 18;
+  const textHeight = doc.heightOfString(headingText, { width: textWidth, lineGap: 2 });
+  ensureSpace(doc, Math.max(textHeight, 18) + 14);
 
   const top = doc.y;
   setFont(doc, true, size, COLOR.ink);
-  doc.text(headingText, MARGIN, top, { width: textWidth, lineGap: 1.5 });
+  doc.text(headingText, MARGIN, top, { width: textWidth, lineGap: 2 });
 
   const stampX = A4.width - MARGIN - stampWidth;
-  const stampY = top + 1.5;
-  setFont(doc, false, 8.8, COLOR.accent);
+  const stampY = top + 3;
+  setFont(doc, false, 10, COLOR.accent);
   doc.text(stamp, stampX, stampY, { lineBreak: false });
   const url = videoLink(videoId, startTime);
-  doc.link(stampX - 3, stampY - 2, stampWidth + 6, 12, url);
+  doc.link(stampX - 3, stampY - 2, stampWidth + 6, 13, url);
 
   doc.y = Math.max(doc.y, top + textHeight) + 8;
 }
@@ -323,87 +362,103 @@ function timedHeading(doc: any, headingText: string, startTime: number, videoId:
 /*  Cover                                                                    */
 /* ------------------------------------------------------------------------- */
 
-function drawCover(doc: any, notes: NotesData, labels: (typeof LABELS)[PdfLang], date: Date, thumbnail: Uint8Array | null): void {
-  // Top accent band.
-  doc.rect(0, 0, A4.width, 10).fill(COLOR.accent);
+function drawCover(doc: any, notes: NotesData, labels: (typeof LABELS)[PdfLang], date: Date): void {
+  // A strip of washi tape across the top.
+  doc.save();
+  doc.translate(A4.width / 2, 58);
+  doc.rotate(-2);
+  doc.rect(-46, -9, 92, 18).fill('#f1dcae');
+  doc.restore();
 
   // Brand row.
-  setFont(doc, true, 12, COLOR.accent);
-  doc.text('NoteTube AI', MARGIN, 48, { lineBreak: false });
-  setFont(doc, false, 8.5, COLOR.muted);
-  doc.text(`${labels.notes.toUpperCase()} · ${notes.language.toUpperCase()} · ${notes.style.toUpperCase()}`, MARGIN, 49, {
+  setFont(doc, true, 14, COLOR.accent);
+  doc.text('NoteTube AI', MARGIN, 76, { lineBreak: false });
+  setFont(doc, false, 9.5, COLOR.muted);
+  doc.text(labels.notes.toUpperCase(), MARGIN, 78, {
     width: CONTENT_W,
-    align: 'right'
+    align: 'right',
+    lineBreak: false,
+    characterSpacing: 1.3
   });
 
-  // Thumbnail.
-  let y = 92;
-  if (thumbnail) {
-    const w = CONTENT_W;
-    const h = Math.min(250, w * 0.52);
-    try {
-      doc.save();
-      doc.roundedRect(MARGIN, y, w, h, 14).clip();
-      doc.image(thumbnail, MARGIN, y, { fit: [w, h], align: 'center', valign: 'center' });
-      doc.restore();
-      doc.roundedRect(MARGIN, y, w, h, 14).lineWidth(0.8).strokeColor(COLOR.line).stroke();
-      y += h + 24;
-    } catch {
-      y += 4;
-    }
-  }
+  // Hand-drawn stamp.
+  const stampW = 104;
+  const stampH = 34;
+  doc.save();
+  doc.translate(A4.width - MARGIN - stampW, 108);
+  doc.rotate(-5);
+  doc.roundedRect(0, 0, stampW, stampH, 3).lineWidth(1.25).strokeColor(COLOR.accent).stroke();
+  setFont(doc, true, 9.4, COLOR.accent);
+  doc.text('HANDWRITTEN', 7, 5, { width: stampW - 14, align: 'center', lineBreak: false, characterSpacing: 0.7 });
+  setFont(doc, false, 9, COLOR.accent);
+  doc.text('STUDY NOTES', 7, 18, { width: stampW - 14, align: 'center', lineBreak: false, characterSpacing: 0.9 });
+  doc.restore();
 
-  // Title.
-  setFont(doc, true, 25, COLOR.ink);
-  const titleHeight = doc.heightOfString(notes.title, { width: CONTENT_W, lineGap: 3 });
-  doc.text(notes.title, MARGIN, y, { width: CONTENT_W, lineGap: 3 });
-  y += titleHeight + 10;
+  // Title with a highlighter swipe.
+  const titleY = 160;
+  const titleWidth = CONTENT_W - 4;
+  setFont(doc, true, 28, COLOR.ink);
+  const titleHeight = doc.heightOfString(notes.title, { width: titleWidth, lineGap: 4 });
+  doc.save();
+  doc.fillColor(COLOR.highlight).fillOpacity(0.62);
+  doc.rect(MARGIN - 4, titleY - 3, CONTENT_W - 2, Math.min(titleHeight + 8, 110)).fill();
+  doc.restore();
+
+  setFont(doc, true, 28, COLOR.ink);
+  doc.text(notes.title, MARGIN, titleY, { width: titleWidth, lineGap: 4 });
+  let y = titleY + titleHeight + 17;
+  wavyRule(doc, MARGIN, MARGIN + Math.min(360, CONTENT_W), y, COLOR.accent, 1.5);
 
   // Meta line.
-  const meta = [notes.channel, notes.durationSec ? clock(notes.durationSec) : '', formatDate(date)]
+  y += 20;
+  const meta = [notes.channel ?? '', notes.durationSec ? clock(notes.durationSec) : '', formatDate(date)]
     .filter(Boolean)
-    .join('  ·  ');
-  setFont(doc, false, 9.5, COLOR.muted);
-  doc.text(meta, MARGIN, y, { width: CONTENT_W });
-  y += 26;
+    .join('   ·   ');
+  setFont(doc, false, 12.5, COLOR.muted);
+  doc.text(meta, MARGIN, y, { width: CONTENT_W, lineGap: 3 });
+  y = doc.y + 8;
 
-  // Stat pills.
+  setFont(doc, false, 11.8, COLOR.body);
   const stats = [
     `${notes.sections.length} ${labels.chapters}`,
     `${notes.mcqs.length} MCQ`,
-    notes.transcriptSource === 'captions' ? 'Captions' : 'AI transcript'
-  ];
-  let x = MARGIN;
-  for (const stat of stats) {
-    setFont(doc, true, 8.2, COLOR.accent);
-    const w = doc.widthOfString(stat) + 20;
-    doc.roundedRect(x, y, w, 22, 11).fill(COLOR.accentSoft);
-    doc.fillColor(COLOR.accent).text(stat, x + 10, y + 6.5, { lineBreak: false });
-    x += w + 8;
-  }
-  y += 44;
+    `${notes.language.toUpperCase()} · ${notes.style}`
+  ].join('   ·   ');
+  doc.text(stats, MARGIN, y, { width: CONTENT_W, lineGap: 3 });
+  y = doc.y + 24;
 
-  // Overview.
+  // Overview in a taped note.
   if (notes.overview) {
-    setFont(doc, true, 8, COLOR.accent);
-    doc.text(labels.overview.toUpperCase(), MARGIN, y, { characterSpacing: 1 });
-    y += 15;
-    setFont(doc, false, 9.3, COLOR.body);
-    const overviewHeight = doc.heightOfString(notes.overview, { width: CONTENT_W - 28, lineGap: 3 });
-    doc.roundedRect(MARGIN, y, CONTENT_W, overviewHeight + 26, 10).fill(COLOR.soft);
-    doc.fillColor(COLOR.body);
-    doc.text(notes.overview, MARGIN + 14, y + 13, { width: CONTENT_W - 28, lineGap: 3 });
-    y += overviewHeight + 36;
+    const innerW = CONTENT_W - 30;
+    setFont(doc, false, 11.2, COLOR.body);
+    const overviewHeight = doc.heightOfString(notes.overview, { width: innerW, lineGap: 4.2 });
+    const boxHeight = overviewHeight + 44;
+    doc.save();
+    doc.dash(5, { space: 3 });
+    doc.roundedRect(MARGIN, y, CONTENT_W, boxHeight, 5).fillAndStroke(COLOR.soft, COLOR.border);
+    doc.undash();
+    doc.restore();
+    setFont(doc, true, 9, COLOR.accent);
+    doc.text(labels.overview.toUpperCase(), MARGIN + 15, y + 11, { characterSpacing: 1.1 });
+    setFont(doc, false, 11.2, COLOR.body);
+    doc.text(notes.overview, MARGIN + 15, y + 26, { width: innerW, lineGap: 4.2 });
+    y += boxHeight + 18;
   }
 
-  // Bottom note.
-  const footerY = A4.height - 88;
-  doc.moveTo(MARGIN, footerY).lineTo(A4.width - MARGIN, footerY).lineWidth(0.8).strokeColor(COLOR.line).stroke();
-  setFont(doc, false, 8, COLOR.muted);
-  doc.text(`${labels.verify}: youtube.com/watch?v=${notes.videoId}`, MARGIN, footerY + 10, { width: CONTENT_W });
-  doc.link(MARGIN, footerY + 8, CONTENT_W, 12, `https://www.youtube.com/watch?v=${notes.videoId}`);
-  setFont(doc, false, 8, COLOR.muted);
-  doc.text(labels.verifyNote, MARGIN, footerY + 24, { width: CONTENT_W, lineGap: 2 });
+  // Footer — keep it above the bottom margin so PDFKit never adds a blank page.
+  const footerY = A4.height - 116;
+  wavyRule(doc, MARGIN, A4.width - MARGIN, footerY, COLOR.rule, 0.8);
+  setFont(doc, true, 10.5, COLOR.accent);
+  doc.text(labels.verify, MARGIN, footerY + 12, { lineBreak: false });
+  setFont(doc, false, 10.5, COLOR.muted);
+  doc.text(`youtube.com/watch?v=${notes.videoId}`, MARGIN, footerY + 12, {
+    width: CONTENT_W,
+    align: 'right',
+    lineBreak: false
+  });
+  doc.link(MARGIN, footerY + 10, CONTENT_W, 14, `https://www.youtube.com/watch?v=${notes.videoId}`);
+  setFont(doc, false, 9.2, COLOR.muted);
+  doc.text(labels.verifyNote, MARGIN, footerY + 30, { width: CONTENT_W, lineGap: 2.8 });
 }
 
 /* ------------------------------------------------------------------------- */
@@ -415,192 +470,190 @@ function drawContent(doc: any, notes: NotesData, labels: (typeof LABELS)[PdfLang
   drawPageHeader(doc, notes);
   activeHeader = () => drawPageHeader(doc, notes);
 
-  // Overview
-  label(doc, labels.overview);
-  paragraph(doc, notes.overview, { size: 9.5, gap: 3 });
-  doc.moveDown(0.9);
+  heading(doc, labels.chapters, COLOR.ink, 18);
+  doc.moveDown(0.2);
 
-  // Chapters
   notes.sections.forEach((section, index) => {
     drawSection(doc, section, index + 1, notes.videoId, labels);
   });
 
-  // Quick revision — continue on the current page when there is room.
+  // Quick revision.
   if (notes.summary.length) {
-    if (doc.y + 240 > BOTTOM) {
+    if (doc.y + 220 > BOTTOM) {
       doc.addPage();
       drawPageHeader(doc, notes);
     } else {
       doc.moveDown(0.9);
     }
-    heading(doc, labels.quick, COLOR.ink, 16);
-    sectionRule(doc);
-    doc.moveDown(0.3);
+    heading(doc, labels.quick, COLOR.ink, 18);
     notes.summary.forEach((line, index) => {
-      setFont(doc, false, 9.5, COLOR.body);
-      const height = doc.heightOfString(line, { width: CONTENT_W - 26, lineGap: 2.6 });
+      setFont(doc, false, 11.2, COLOR.body);
+      const height = doc.heightOfString(line, { width: CONTENT_W - 30, lineGap: 4 });
       ensureSpace(doc, height + 12);
       const y = doc.y;
-      setFont(doc, true, 9, COLOR.accent);
-      doc.text(String(index + 1).padStart(2, '0'), MARGIN, y, { width: 22, lineBreak: false });
-      setFont(doc, false, 9.5, COLOR.body);
-      doc.text(line, MARGIN + 26, y, { width: CONTENT_W - 26, lineGap: 2.6 });
-      doc.y = Math.max(doc.y, y + height) + 5;
+      setFont(doc, true, 11, COLOR.accent);
+      doc.text(String(index + 1).padStart(2, '0'), MARGIN, y, { width: 24, lineBreak: false });
+      setFont(doc, false, 11.2, COLOR.body);
+      doc.text(line, MARGIN + 30, y, { width: CONTENT_W - 30, lineGap: 4 });
+      doc.y = Math.max(doc.y, y + height) + 6;
     });
   }
 
-  // MCQs
+  // MCQs.
   if (notes.mcqs.length) {
     doc.addPage();
     drawPageHeader(doc, notes);
-    heading(doc, `${labels.mcq} · ${notes.mcqs.length}`, COLOR.ink, 16);
-    sectionRule(doc);
+    heading(doc, `${labels.mcq} · ${notes.mcqs.length}`, COLOR.ink, 18);
     doc.moveDown(0.4);
     notes.mcqs.forEach((mcq, index) => drawMcq(doc, mcq, index + 1, notes, labels));
 
-    // Answer key — keep it on the last MCQ page when the grid fits.
-    const keyHeight = 86 + Math.ceil(notes.mcqs.length / 5) * 30;
+    const keyHeight = 100 + Math.ceil(notes.mcqs.length / 5) * 34;
     if (doc.y + keyHeight > BOTTOM) {
       doc.addPage();
       drawPageHeader(doc, notes);
     } else {
       doc.moveDown(1.0);
     }
-    heading(doc, labels.key, COLOR.ink, 16);
-    sectionRule(doc);
-    doc.moveDown(0.5);
+    heading(doc, labels.key, COLOR.ink, 18);
     drawAnswerKey(doc, notes.mcqs, labels);
   }
 
-  // Verify note
+  // Verify note.
   doc.moveDown(1.2);
-  ensureSpace(doc, 60);
+  ensureSpace(doc, 66);
   const y = doc.y;
-  doc.roundedRect(MARGIN, y, CONTENT_W, 54, 9).fill(COLOR.tipSoft);
-  setFont(doc, true, 8.4, COLOR.tip);
-  doc.text(labels.verify.toUpperCase(), MARGIN + 14, y + 11, { characterSpacing: 0.8 });
-  setFont(doc, false, 8.6, COLOR.tip);
-  doc.text(labels.verifyNote, MARGIN + 14, y + 26, { width: CONTENT_W - 28, lineGap: 2 });
-  const linkUrl = `https://www.youtube.com/watch?v=${notes.videoId}`;
-  doc.link(MARGIN + 14, y + 10, CONTENT_W - 28, 40, linkUrl);
-  doc.y = y + 64;
+  doc.save();
+  doc.dash(5, { space: 3 });
+  doc.roundedRect(MARGIN, y, CONTENT_W, 58, 5).fillAndStroke(COLOR.tipSoft, '#b9cdea');
+  doc.undash();
+  doc.restore();
+  setFont(doc, true, 9.4, COLOR.tip);
+  doc.text(labels.verify.toUpperCase(), MARGIN + 15, y + 10, { characterSpacing: 0.7 });
+  setFont(doc, false, 10, COLOR.tip);
+  doc.text(labels.verifyNote, MARGIN + 15, y + 26, { width: CONTENT_W - 30, lineGap: 3 });
+  doc.link(MARGIN + 15, y + 8, CONTENT_W - 30, 44, `https://www.youtube.com/watch?v=${notes.videoId}`);
+  doc.y = y + 68;
 }
 
 function drawPageHeader(doc: any, notes: NotesData): void {
-  const top = MARGIN - 14;
-  setFont(doc, true, 8.2, COLOR.accent);
-  doc.text('NoteTube AI', MARGIN, top, { lineBreak: false });
-  setFont(doc, false, 7.6, COLOR.muted);
-  doc.text(notes.title, MARGIN, top, { width: CONTENT_W, align: 'right', lineBreak: false, ellipsis: true });
-  doc.moveTo(MARGIN, top + 13).lineTo(A4.width - MARGIN, top + 13).lineWidth(0.7).strokeColor(COLOR.line).stroke();
-  doc.y = top + 26;
+  const top = 52;
+  setFont(doc, false, 9.8, COLOR.muted);
+  doc.text(notes.title, MARGIN, top, {
+    width: CONTENT_W - 90,
+    lineBreak: false,
+    ellipsis: true
+  });
+  setFont(doc, true, 10, COLOR.accent);
+  doc.text('NoteTube AI', MARGIN, top, { width: CONTENT_W, align: 'right', lineBreak: false });
+  wavyRule(doc, MARGIN, A4.width - MARGIN, top + 19, COLOR.rule, 0.8);
+  doc.y = top + 38;
 }
 
 function drawSection(doc: any, section: Section, number: number, videoId: string, labels: (typeof LABELS)[PdfLang]): void {
-  // Measure the heading and first bullet so the heading never sits alone at a page bottom.
   const stamp = `▶ ${clock(section.startTime)}`;
-  setFont(doc, false, 8.6, COLOR.accent);
+  setFont(doc, false, 10, COLOR.accent);
   const stampWidth = doc.widthOfString(stamp);
-  const headingWidth = CONTENT_W - 24 - stampWidth - 12;
-  setFont(doc, true, 12.3, COLOR.ink);
-  const textHeight = doc.heightOfString(section.heading, { width: headingWidth, lineGap: 1.5 });
+  const headingWidth = CONTENT_W - 28 - stampWidth - 14;
+  setFont(doc, true, 15, COLOR.ink);
+  const textHeight = doc.heightOfString(section.heading, { width: headingWidth, lineGap: 2 });
   let firstPointHeight = 0;
   if (section.points.length) {
-    setFont(doc, false, 9.4, COLOR.body);
-    firstPointHeight = doc.heightOfString(section.points[0], { width: CONTENT_W - 16, lineGap: 2.4 });
+    setFont(doc, false, 11.2, COLOR.body);
+    firstPointHeight = doc.heightOfString(section.points[0], { width: CONTENT_W - 22, lineGap: 4 });
   }
-  ensureSpace(doc, textHeight + firstPointHeight + 30);
+  ensureSpace(doc, textHeight + firstPointHeight + 34);
   const top = doc.y;
 
-  // Number badge.
-  doc.circle(MARGIN + 8.5, top + 6, 8.5).fill(COLOR.accent);
-  setFont(doc, true, 8, '#ffffff');
-  doc.text(String(number), MARGIN + 4.5, top + 2.2, { width: 8, align: 'center', lineBreak: false });
+  // Number in a hand-drawn circle.
+  handCircle(doc, MARGIN + 10, top + 8, 10);
+  setFont(doc, true, 10.5, COLOR.accent);
+  doc.text(String(number), MARGIN + 5, top + 3, { width: 10, align: 'center', lineBreak: false });
 
   // Heading + timestamp.
-  const textX = MARGIN + 24;
-  setFont(doc, true, 12.3, COLOR.ink);
-  doc.text(section.heading, textX, top, { width: headingWidth, lineGap: 1.5 });
+  const textX = MARGIN + 30;
+  setFont(doc, true, 15, COLOR.ink);
+  doc.text(section.heading, textX, top, { width: headingWidth, lineGap: 2 });
   const stampX = A4.width - MARGIN - stampWidth;
-  setFont(doc, false, 8.6, COLOR.accent);
-  doc.text(stamp, stampX, top + 1.5, { lineBreak: false });
-  const stampUrl = videoLink(videoId, section.startTime);
-  doc.link(stampX - 3, top - 1, stampWidth + 6, 12, stampUrl);
-  doc.y = Math.max(doc.y, top + textHeight) + 6;
+  setFont(doc, false, 10, COLOR.accent);
+  doc.text(stamp, stampX, top + 3, { lineBreak: false });
+  doc.link(stampX - 3, top - 1, stampWidth + 6, 13, videoLink(videoId, section.startTime));
+  doc.y = Math.max(doc.y, top + textHeight) + 5;
+  wavyRule(doc, textX, Math.min(A4.width - MARGIN, textX + Math.max(120, doc.widthOfString(section.heading) + 14)), top + textHeight + 4, COLOR.margin, 1);
+  doc.y += 13;
 
   // Bullets.
   for (const point of section.points) {
-    setFont(doc, false, 9.4, COLOR.body);
-    const height = doc.heightOfString(point, { width: CONTENT_W - 18, lineGap: 2.4 });
-    ensureSpace(doc, height + 7);
+    setFont(doc, false, 11.2, COLOR.body);
+    const height = doc.heightOfString(point, { width: CONTENT_W - 24, lineGap: 4 });
+    ensureSpace(doc, height + 8);
     const y = doc.y;
-    setFont(doc, true, 9, COLOR.accent);
-    doc.text('•', MARGIN + 3, y, { lineBreak: false });
-    setFont(doc, false, 9.4, COLOR.body);
-    doc.text(point, MARGIN + 16, y, { width: CONTENT_W - 16, lineGap: 2.4 });
-    doc.y += 3.5;
+    setFont(doc, true, 10.5, COLOR.accent);
+    doc.text('•', MARGIN + 6, y, { lineBreak: false });
+    setFont(doc, false, 11.2, COLOR.body);
+    doc.text(point, MARGIN + 22, y, { width: CONTENT_W - 22, lineGap: 4 });
+    doc.y += 4.5;
   }
 
-  // Definitions.
   if (section.definitions?.length) {
-    doc.moveDown(0.35);
+    doc.moveDown(0.4);
     drawDefinitions(doc, section.definitions, labels.definitions);
   }
 
-  // Formulas.
   if (section.formulas?.length) {
-    doc.moveDown(0.35);
+    doc.moveDown(0.4);
     drawFormulas(doc, section.formulas, labels.formulas);
   }
 
-  // Yaad Rakho.
   if (section.yaadRakho?.length) {
-    doc.moveDown(0.35);
+    doc.moveDown(0.4);
     drawBulletBox(doc, labels.yaad, section.yaadRakho, COLOR.warnSoft, COLOR.warn);
   }
 
-  // Exam tip.
   if (section.examTip) {
-    doc.moveDown(0.35);
+    doc.moveDown(0.4);
     drawTip(doc, labels.tip, section.examTip);
   }
 
-  // Tables.
   for (const table of section.tables ?? []) {
     doc.moveDown(0.5);
     drawTable(doc, table, labels);
   }
 
-  doc.moveDown(0.9);
-  sectionRule(doc);
+  doc.moveDown(1);
+  wavyRule(doc, MARGIN, A4.width - MARGIN, doc.y, COLOR.rule, 0.9);
+  doc.y += 14;
 }
 
 function drawDefinitions(doc: any, definitions: Section['definitions'], title: string): void {
   if (!definitions?.length) return;
-  const innerW = CONTENT_W - 28;
-  let height = 30;
+  const innerW = CONTENT_W - 32;
+  let height = 34;
   for (const def of definitions) {
-    setFont(doc, true, 8.8, COLOR.accent);
-    const termH = doc.heightOfString(def.term, { width: innerW });
-    setFont(doc, false, 8.8, COLOR.body);
-    const meaningH = doc.heightOfString(def.meaning, { width: innerW, lineGap: 2 });
-    height += termH + meaningH + 8;
+    setFont(doc, true, 11, COLOR.accent);
+    const termH = doc.heightOfString(def.term, { width: innerW, lineGap: 3 });
+    setFont(doc, false, 10.6, COLOR.body);
+    const meaningH = doc.heightOfString(def.meaning, { width: innerW, lineGap: 3.4 });
+    height += termH + meaningH + 10;
   }
   ensureSpace(doc, height + 8);
 
   const y = doc.y;
-  doc.roundedRect(MARGIN, y, CONTENT_W, height, 9).fillAndStroke(COLOR.accentSoft, COLOR.accentSoft);
+  doc.save();
+  doc.dash(5, { space: 3 });
+  doc.roundedRect(MARGIN, y, CONTENT_W, height, 4).fillAndStroke(COLOR.accentSoft, '#e9c4bd');
+  doc.undash();
+  doc.restore();
   let cy = y + 12;
-  setFont(doc, true, 7.6, COLOR.accent);
-  doc.text(title.toUpperCase(), MARGIN + 14, cy, { characterSpacing: 0.8 });
-  cy += 13;
+  setFont(doc, true, 9, COLOR.accent);
+  doc.text(title.toUpperCase(), MARGIN + 15, cy, { characterSpacing: 0.7 });
+  cy += 15;
   for (const def of definitions) {
-    setFont(doc, true, 8.8, COLOR.accent);
-    doc.text(def.term, MARGIN + 14, cy, { width: innerW });
+    setFont(doc, true, 11, COLOR.accent);
+    doc.text(def.term, MARGIN + 15, cy, { width: innerW, lineGap: 3 });
     cy = doc.y + 1;
-    setFont(doc, false, 8.8, COLOR.body);
-    doc.text(def.meaning, MARGIN + 14, cy, { width: innerW, lineGap: 2 });
-    cy = doc.y + 5;
+    setFont(doc, false, 10.6, COLOR.body);
+    doc.text(def.meaning, MARGIN + 15, cy, { width: innerW, lineGap: 3.4 });
+    cy = doc.y + 6;
     if (cy > BOTTOM - 20) break;
   }
   doc.y = Math.max(doc.y, y + height) + 10;
@@ -608,60 +661,67 @@ function drawDefinitions(doc: any, definitions: Section['definitions'], title: s
 
 function drawFormulas(doc: any, formulas: Section['formulas'], title: string): void {
   if (!formulas?.length) return;
-  const innerW = CONTENT_W - 28;
-  let height = 30;
+  const innerW = CONTENT_W - 32;
+  let height = 34;
   for (const formula of formulas) {
-    setFont(doc, true, 9, COLOR.ink);
-    const fH = doc.heightOfString(formula.formula, { width: innerW, lineGap: 2 });
-    height += fH + 12;
+    setFont(doc, true, 11, COLOR.ink);
+    height += doc.heightOfString(formula.formula, { width: innerW, lineGap: 3 }) + 14;
     if (formula.note) {
-      setFont(doc, false, 8, COLOR.muted);
-      height += doc.heightOfString(formula.note, { width: innerW, lineGap: 2 }) + 2;
+      setFont(doc, false, 9.8, COLOR.muted);
+      height += doc.heightOfString(formula.note, { width: innerW, lineGap: 3 }) + 2;
     }
   }
   ensureSpace(doc, height + 8);
 
   const y = doc.y;
-  doc.roundedRect(MARGIN, y, CONTENT_W, height, 9).fillAndStroke('#f4f2ff', '#e6e1ff');
+  doc.save();
+  doc.dash(5, { space: 3 });
+  doc.roundedRect(MARGIN, y, CONTENT_W, height, 4).fillAndStroke('#fff7d6', '#e7c96d');
+  doc.undash();
+  doc.restore();
   let cy = y + 12;
-  setFont(doc, true, 7.6, COLOR.accent);
-  doc.text(title.toUpperCase(), MARGIN + 14, cy, { characterSpacing: 0.8 });
-  cy += 13;
+  setFont(doc, true, 9, COLOR.accent);
+  doc.text(title.toUpperCase(), MARGIN + 15, cy, { characterSpacing: 0.7 });
+  cy += 15;
   for (const formula of formulas) {
-    setFont(doc, true, 9, COLOR.ink);
+    setFont(doc, true, 11, COLOR.ink);
     const prefix = formula.name ? `${formula.name}: ` : '';
-    doc.text(prefix + formula.formula, MARGIN + 14, cy, { width: innerW, lineGap: 2 });
+    doc.text(prefix + formula.formula, MARGIN + 15, cy, { width: innerW, lineGap: 3 });
     cy = doc.y + 1;
     if (formula.note) {
-      setFont(doc, false, 8, COLOR.muted);
-      doc.text(formula.note, MARGIN + 14, cy, { width: innerW, lineGap: 2 });
+      setFont(doc, false, 9.8, COLOR.muted);
+      doc.text(formula.note, MARGIN + 15, cy, { width: innerW, lineGap: 3 });
       cy = doc.y + 1;
     }
-    cy += 6;
+    cy += 7;
     if (cy > BOTTOM - 20) break;
   }
   doc.y = Math.max(doc.y, y + height) + 10;
 }
 
 function drawBulletBox(doc: any, title: string, lines: string[], fill: string, ink: string): void {
-  const innerW = CONTENT_W - 28;
-  let height = 30;
+  const innerW = CONTENT_W - 34;
+  let height = 34;
   for (const line of lines) {
-    setFont(doc, false, 8.8, COLOR.body);
-    height += doc.heightOfString(line, { width: innerW - 12, lineGap: 2 }) + 5;
+    setFont(doc, false, 10.6, COLOR.body);
+    height += doc.heightOfString(line, { width: innerW - 14, lineGap: 3.4 }) + 6;
   }
   ensureSpace(doc, height + 8);
 
   const y = doc.y;
-  doc.roundedRect(MARGIN, y, CONTENT_W, height, 9).fill(fill);
-  setFont(doc, true, 7.6, ink);
-  doc.text(title.toUpperCase(), MARGIN + 14, y + 11, { characterSpacing: 0.8 });
-  let cy = y + 24;
+  doc.save();
+  doc.dash(5, { space: 3 });
+  doc.roundedRect(MARGIN, y, CONTENT_W, height, 4).fillAndStroke(fill, '#e8cc8a');
+  doc.undash();
+  doc.restore();
+  setFont(doc, true, 9, ink);
+  doc.text(title.toUpperCase(), MARGIN + 15, y + 11, { characterSpacing: 0.7 });
+  let cy = y + 26;
   for (const line of lines) {
-    setFont(doc, true, 8.6, ink);
-    doc.text('•', MARGIN + 14, cy, { lineBreak: false });
-    setFont(doc, false, 8.8, COLOR.body);
-    doc.text(line, MARGIN + 25, cy, { width: innerW - 12, lineGap: 2 });
+    setFont(doc, true, 10.5, ink);
+    doc.text('★', MARGIN + 15, cy, { lineBreak: false });
+    setFont(doc, false, 10.6, COLOR.body);
+    doc.text(line, MARGIN + 29, cy, { width: innerW - 14, lineGap: 3.4 });
     cy = doc.y + 3;
     if (cy > BOTTOM - 20) break;
   }
@@ -669,17 +729,26 @@ function drawBulletBox(doc: any, title: string, lines: string[], fill: string, i
 }
 
 function drawTip(doc: any, title: string, text: string): void {
-  const innerW = CONTENT_W - 28;
-  setFont(doc, false, 8.8, COLOR.body);
-  const textH = doc.heightOfString(text, { width: innerW, lineGap: 2 });
-  const height = 26 + textH + 10;
+  const innerW = CONTENT_W - 46;
+  setFont(doc, false, 10.6, COLOR.body);
+  const textH = doc.heightOfString(text, { width: innerW, lineGap: 3.4 });
+  const height = 34 + textH + 10;
   ensureSpace(doc, height + 8);
   const y = doc.y;
-  doc.roundedRect(MARGIN, y, CONTENT_W, height, 9).fill(COLOR.tipSoft);
-  setFont(doc, true, 7.6, COLOR.tip);
-  doc.text(title.toUpperCase(), MARGIN + 14, y + 10, { characterSpacing: 0.8 });
-  setFont(doc, false, 8.8, COLOR.body);
-  doc.text(text, MARGIN + 14, y + 23, { width: innerW, lineGap: 2 });
+  doc.save();
+  doc.dash(5, { space: 3 });
+  doc.roundedRect(MARGIN, y, CONTENT_W, height, 4).fillAndStroke(COLOR.tipSoft, '#b9cdea');
+  doc.undash();
+  doc.restore();
+
+  handCircle(doc, MARGIN + 19, y + 17, 8, COLOR.tip);
+  setFont(doc, true, 10, COLOR.tip);
+  doc.text('!', MARGIN + 16, y + 12, { width: 6, align: 'center', lineBreak: false });
+
+  setFont(doc, true, 9, COLOR.tip);
+  doc.text(title.toUpperCase(), MARGIN + 34, y + 11, { characterSpacing: 0.7 });
+  setFont(doc, false, 10.6, COLOR.body);
+  doc.text(text, MARGIN + 34, y + 27, { width: innerW, lineGap: 3.4 });
   doc.y = y + height + 10;
 }
 
@@ -687,18 +756,18 @@ function drawTable(doc: any, table: NonNullable<Section['tables']>[number], labe
   if (!table?.headers?.length) return;
   const cols = table.headers.length;
   const colW = CONTENT_W / cols;
-  const pad = 5;
-  const fontSize = 8.2;
+  const pad = 6;
+  const fontSize = 9.4;
 
   const headerHeight = (() => {
     setFont(doc, true, fontSize, COLOR.ink);
-    return Math.max(...table.headers.map((h) => doc.heightOfString(h, { width: colW - pad * 2 }))) + pad * 2;
+    return Math.max(...table.headers.map((h) => doc.heightOfString(h, { width: colW - pad * 2, lineGap: 2 }))) + pad * 2;
   })();
 
   const rowHeights = table.rows.map((row) => {
     setFont(doc, false, fontSize, COLOR.body);
     return (
-      Math.max(...row.map((cell) => doc.heightOfString(String(cell ?? ''), { width: colW - pad * 2, lineGap: 1.5 }))) +
+      Math.max(...row.map((cell) => doc.heightOfString(String(cell ?? ''), { width: colW - pad * 2, lineGap: 2.4 }))) +
       pad * 2
     );
   });
@@ -708,23 +777,23 @@ function drawTable(doc: any, table: NonNullable<Section['tables']>[number], labe
     doc.rect(MARGIN, y, CONTENT_W, headerHeight).fill(COLOR.tableHead);
     setFont(doc, true, fontSize, COLOR.ink);
     table.headers.forEach((h, i) => {
-      doc.text(h, MARGIN + i * colW + pad, y + pad, { width: colW - pad * 2, lineGap: 1.5 });
+      doc.text(h, MARGIN + i * colW + pad, y + pad, { width: colW - pad * 2, lineGap: 2 });
     });
     doc.y = y + headerHeight;
     strokeRow(y, headerHeight);
   };
 
   const strokeRow = (y: number, height: number): void => {
-    doc.lineWidth(0.5).strokeColor(COLOR.line);
+    doc.lineWidth(0.6).strokeColor('#d8cdb2');
     doc.rect(MARGIN, y, CONTENT_W, height).stroke();
     for (let i = 1; i < cols; i++) {
       doc.moveTo(MARGIN + i * colW, y).lineTo(MARGIN + i * colW, y + height).stroke();
     }
   };
 
-  ensureSpace(doc, headerHeight + 26);
+  ensureSpace(doc, headerHeight + 28);
   if (table.title) {
-    setFont(doc, true, 8, COLOR.muted);
+    setFont(doc, true, 9.5, COLOR.muted);
     doc.text(table.title, MARGIN, doc.y, { width: CONTENT_W });
     doc.y += 3;
   }
@@ -741,7 +810,7 @@ function drawTable(doc: any, table: NonNullable<Section['tables']>[number], labe
     if (rowIndex % 2 === 1) doc.rect(MARGIN, y, CONTENT_W, height).fill(COLOR.soft);
     setFont(doc, false, fontSize, COLOR.body);
     row.forEach((cell, i) => {
-      doc.text(String(cell ?? ''), MARGIN + i * colW + pad, y + pad, { width: colW - pad * 2, lineGap: 1.5 });
+      doc.text(String(cell ?? ''), MARGIN + i * colW + pad, y + pad, { width: colW - pad * 2, lineGap: 2.4 });
     });
     doc.y = y + height;
     strokeRow(y, height);
@@ -752,73 +821,70 @@ function drawTable(doc: any, table: NonNullable<Section['tables']>[number], labe
 }
 
 function drawMcq(doc: any, mcq: Mcq, number: number, notes: NotesData, labels: (typeof LABELS)[PdfLang]): void {
-  const innerW = CONTENT_W;
   const chipText = mcq.difficulty ? labels.difficulty[mcq.difficulty].toUpperCase() : '';
-  setFont(doc, true, 6.8, COLOR.muted);
-  const chipW = chipText ? doc.widthOfString(chipText) + 10 : 0;
-  const qWidth = CONTENT_W - (chipW ? chipW + 10 : 8);
-  setFont(doc, true, 9.2, COLOR.ink);
-  const qH = doc.heightOfString(`${number}. ${mcq.question}`, { width: qWidth, lineGap: 2.4 });
-  const optionWidth = CONTENT_W - 44;
-  setFont(doc, false, 8.6, COLOR.body);
+  setFont(doc, true, 8.5, COLOR.muted);
+  const chipW = chipText ? doc.widthOfString(chipText) + 12 : 0;
+  const qWidth = CONTENT_W - (chipW ? chipW + 12 : 8);
+  setFont(doc, true, 11.8, COLOR.ink);
+  const qH = doc.heightOfString(`${number}. ${mcq.question}`, { width: qWidth, lineGap: 3 });
+  const optionWidth = CONTENT_W - 34;
+  setFont(doc, false, 10.8, COLOR.body);
   const optionHeights = mcq.options.map((option) =>
-    Math.max(14, doc.heightOfString(option || ' ', { width: optionWidth, lineGap: 1.5 }))
+    Math.max(16, doc.heightOfString(option || ' ', { width: optionWidth, lineGap: 3 }))
   );
-  const optionH = optionHeights.reduce((sum, height) => sum + height + 4, 12);
-  setFont(doc, false, 8.2, COLOR.muted);
-  const explH = doc.heightOfString(mcq.explanation, { width: CONTENT_W - 32, lineGap: 2 });
-  ensureSpace(doc, qH + optionH + explH + 44);
+  const optionH = optionHeights.reduce((sum, height) => sum + height + 5, 10);
+  setFont(doc, false, 10.2, COLOR.muted);
+  const explH = doc.heightOfString(mcq.explanation, { width: CONTENT_W - 46, lineGap: 3 });
+  ensureSpace(doc, qH + optionH + explH + 54);
 
   const top = doc.y;
-  setFont(doc, true, 9.2, COLOR.ink);
-  doc.text(`${number}. ${mcq.question}`, MARGIN, top, { width: qWidth, lineGap: 2.4 });
+  setFont(doc, true, 11.8, COLOR.ink);
+  doc.text(`${number}. ${mcq.question}`, MARGIN, top, { width: qWidth, lineGap: 3 });
 
   if (chipText) {
-    setFont(doc, true, 6.8, COLOR.muted);
+    setFont(doc, true, 8.5, COLOR.muted);
     const x = A4.width - MARGIN - chipW;
-    doc.roundedRect(x, top, chipW, 12, 6).fill(COLOR.soft);
-    doc.fillColor(COLOR.muted).text(chipText, x + 5, top + 2.5, { lineBreak: false });
+    doc.text(`(${chipText.toLowerCase()})`, x, top + 1, { width: chipW, align: 'right', lineBreak: false });
   }
 
-  doc.y = Math.max(doc.y, top + qH) + 5;
-  const optionsTop = doc.y;
-  doc.roundedRect(MARGIN, optionsTop, CONTENT_W, optionH, 8).fill(COLOR.soft);
-  let cy = optionsTop + 6;
+  doc.y = Math.max(doc.y, top + qH) + 7;
+  let cy = doc.y;
   mcq.options.forEach((option, index) => {
     const letter = String.fromCharCode(65 + index);
-    setFont(doc, true, 8.2, COLOR.accent);
-    doc.text(letter, MARGIN + 12, cy, { lineBreak: false });
-    setFont(doc, false, 8.6, COLOR.body);
-    doc.text(option, MARGIN + 28, cy, { width: optionWidth, lineGap: 1.5 });
-    cy += (optionHeights[index] ?? 14) + 4;
+    const height = optionHeights[index] ?? 16;
+    setFont(doc, true, 10.8, COLOR.accent);
+    doc.text(letter, MARGIN + 7, cy, { lineBreak: false });
+    setFont(doc, false, 10.8, COLOR.body);
+    doc.text(option, MARGIN + 26, cy, { width: optionWidth, lineGap: 3 });
+    cy += height + 5;
   });
-  doc.y = optionsTop + optionH + 6;
+  doc.y = cy + 2;
 
-  // Explanation
-  setFont(doc, false, 8.2, COLOR.muted);
-  ensureSpace(doc, explH + 16);
+  // Explanation with a highlighter tick in the margin.
+  setFont(doc, false, 10.2, COLOR.muted);
+  ensureSpace(doc, explH + 22);
   const ey = doc.y;
-  setFont(doc, true, 7.4, COLOR.muted);
-  doc.text(labels.explanation.toUpperCase(), MARGIN + 8, ey, { characterSpacing: 0.6, lineBreak: false });
-  setFont(doc, false, 8.2, COLOR.muted);
-  doc.text(mcq.explanation, MARGIN + 8, ey + 10, { width: CONTENT_W - 32, lineGap: 2 });
+  doc.rect(MARGIN + 2, ey, 3, explH + 10).fill(COLOR.highlight);
+  setFont(doc, true, 8.6, COLOR.accent);
+  doc.text(labels.explanation.toUpperCase(), MARGIN + 16, ey, { characterSpacing: 0.6, lineBreak: false });
+  setFont(doc, false, 10.2, COLOR.muted);
+  doc.text(mcq.explanation, MARGIN + 16, ey + 12, { width: CONTENT_W - 46, lineGap: 3 });
 
-  // Timestamp link
   const stamp = `▶ ${clock(mcq.timestamp)}`;
-  setFont(doc, false, 8, COLOR.accent);
+  setFont(doc, false, 10, COLOR.accent);
   const stampW = doc.widthOfString(stamp);
-  const stampY = doc.y + 4;
+  const stampY = doc.y + 7;
   doc.text(stamp, A4.width - MARGIN - stampW, stampY, { lineBreak: false });
-  doc.link(A4.width - MARGIN - stampW - 2, stampY - 2, stampW + 4, 11, videoLink(notes.videoId, mcq.timestamp));
-  doc.y = stampY + 14;
-  doc.moveTo(MARGIN, doc.y).lineTo(A4.width - MARGIN, doc.y).lineWidth(0.5).strokeColor(COLOR.line).stroke();
-  doc.y += 9;
+  doc.link(A4.width - MARGIN - stampW - 2, stampY - 2, stampW + 4, 13, videoLink(notes.videoId, mcq.timestamp));
+  doc.y = stampY + 15;
+  wavyRule(doc, MARGIN, A4.width - MARGIN, doc.y, COLOR.rule, 0.7);
+  doc.y += 11;
 }
 
 function drawAnswerKey(doc: any, mcqs: Mcq[], labels: (typeof LABELS)[PdfLang]): void {
   const cols = 5;
   const cellW = CONTENT_W / cols;
-  const cellH = 30;
+  const cellH = 34;
   const rows = Math.ceil(mcqs.length / cols);
   for (let row = 0; row < rows; row++) {
     ensureSpace(doc, cellH);
@@ -830,25 +896,29 @@ function drawAnswerKey(doc: any, mcqs: Mcq[], labels: (typeof LABELS)[PdfLang]):
       const x = MARGIN + col * cellW;
       const num = `${index + 1}`;
       const letter = String.fromCharCode(65 + mcq.correctIndex);
-      setFont(doc, true, 8.4, COLOR.muted);
+      setFont(doc, true, 9.5, COLOR.muted);
       const numW = doc.widthOfString(num);
-      setFont(doc, true, 9.8, COLOR.accent);
+      setFont(doc, true, 12.5, COLOR.accent);
       const letterW = doc.widthOfString(letter);
-      const pairW = numW + 8 + letterW;
-      const startX = x + Math.max(8, (cellW - pairW) / 2);
-      setFont(doc, true, 8.4, COLOR.muted);
-      doc.text(num, startX, rowY + 7, { lineBreak: false });
-      setFont(doc, true, 9.8, COLOR.accent);
-      doc.text(letter, startX + numW + 8, rowY + 5.5, { lineBreak: false });
+      const pairW = numW + 9 + letterW;
+      const startX = x + Math.max(10, (cellW - pairW) / 2);
+      setFont(doc, true, 9.5, COLOR.muted);
+      doc.text(num, startX, rowY + 9, { lineBreak: false });
+      setFont(doc, true, 12.5, COLOR.accent);
+      doc.text(letter, startX + numW + 9, rowY + 6, { lineBreak: false });
       if (col < cols - 1) {
-        doc.moveTo(x + cellW, rowY + 3).lineTo(x + cellW, rowY + 23).lineWidth(0.4).strokeColor(COLOR.line).stroke();
+        doc.save();
+        doc.dash(3, { space: 3 });
+        doc.moveTo(x + cellW, rowY + 4).lineTo(x + cellW, rowY + 25).lineWidth(0.5).strokeColor(COLOR.border).stroke();
+        doc.undash();
+        doc.restore();
       }
     }
     doc.y = rowY + cellH;
   }
-  doc.y += 4;
-  setFont(doc, false, 7.8, COLOR.muted);
-  doc.text(labels.keyNote, MARGIN, doc.y, { width: CONTENT_W, lineGap: 2 });
+  doc.y += 6;
+  setFont(doc, false, 9.6, COLOR.muted);
+  doc.text(labels.keyNote, MARGIN, doc.y, { width: CONTENT_W, lineGap: 3 });
 }
 
 /* ------------------------------------------------------------------------- */
@@ -861,21 +931,21 @@ function drawFooters(doc: any, notes: NotesData, labels: (typeof LABELS)[PdfLang
     doc.switchToPage(i);
     if (i === range.start) continue; // cover has its own footer
 
-    // Keep the footer above pdfkit's bottom-margin boundary, otherwise every
-    // text() call auto-inserts a blank page.
-    const y = A4.height - MARGIN - 22;
-    doc.moveTo(MARGIN, y - 6).lineTo(A4.width - MARGIN, y - 6).lineWidth(0.5).strokeColor(COLOR.line).stroke();
+    const y = A4.height - MARGIN - 18;
+    wavyRule(doc, MARGIN, A4.width - MARGIN, y - 8, COLOR.rule, 0.6);
 
-    setFont(doc, true, 7.2, COLOR.accent);
+    setFont(doc, true, 8.6, COLOR.accent);
     doc.text('NoteTube AI', MARGIN, y, { lineBreak: false });
-    setFont(doc, false, 7.2, COLOR.muted);
-    doc.text(`${labels.page} ${i + 1} / ${range.count}`, MARGIN, y, { width: CONTENT_W, align: 'center', lineBreak: false });
+    setFont(doc, false, 8.6, COLOR.muted);
+    doc.text(`${labels.page} ${i + 1} / ${range.count}`, MARGIN, y, {
+      width: CONTENT_W,
+      align: 'center',
+      lineBreak: false
+    });
     const right = `youtu.be/${notes.videoId}`;
-    setFont(doc, false, 7.2, COLOR.muted);
+    setFont(doc, false, 8.6, COLOR.muted);
     doc.text(right, MARGIN, y, { width: CONTENT_W, align: 'right', lineBreak: false });
-    doc.link(A4.width - MARGIN - doc.widthOfString(right), y - 2, doc.widthOfString(right), 10, `https://youtu.be/${notes.videoId}`);
+    doc.link(A4.width - MARGIN - doc.widthOfString(right), y - 2, doc.widthOfString(right), 11, `https://youtu.be/${notes.videoId}`);
     doc.y = y;
   }
 }
-
-export { clock as pdfClock };

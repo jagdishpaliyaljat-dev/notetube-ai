@@ -6,24 +6,9 @@ import { renderNotesPdf } from '../_shared/pdf.ts';
 import { admin } from '../_shared/supabase.ts';
 import type { NotesData } from '../_shared/types.ts';
 
-const MAX_THUMB_BYTES = 2_500_000;
-
-async function fetchThumbnail(url: string | undefined): Promise<Uint8Array | null> {
-  if (!url || !/^https:\/\//.test(url)) return null;
-  try {
-    const res = await fetch(url, {
-      signal: AbortSignal.timeout(8_000),
-      headers: { Accept: 'image/jpeg,image/png;q=0.9' }
-    });
-    if (!res.ok) return null;
-    const type = (res.headers.get('content-type') ?? '').toLowerCase();
-    if (!type.includes('jpeg') && !type.includes('jpg') && !type.includes('png')) return null;
-    const body = new Uint8Array(await res.arrayBuffer());
-    return body.length > 0 && body.length <= MAX_THUMB_BYTES ? body : null;
-  } catch {
-    return null;
-  }
-}
+// Bump this whenever the renderer's visual output changes. It is part of the
+// storage path, so a redesign never serves a previously cached PDF.
+const RENDER_VERSION = 'v2-handwritten';
 
 function safeName(title: string): string {
   return (
@@ -52,7 +37,7 @@ Deno.serve(
     if (!notes?.sections?.length) throw new AppError('PDF_FAILED', 'Notes content is incomplete');
 
     const stamp = Date.parse(String(data.updated_at ?? '')) || Date.now();
-    const path = `${user.id}/${notesId}-${stamp}.pdf`;
+    const path = `${user.id}/${RENDER_VERSION}-${notesId}-${stamp}.pdf`;
     const fileName = `${safeName(notes.title)}.pdf`;
 
     // Reuse a previously rendered file for this exact notes revision.
@@ -61,10 +46,9 @@ Deno.serve(
     });
     if (cached.data?.signedUrl) return { url: cached.data.signedUrl };
 
-    const thumbnail = await fetchThumbnail(notes.thumbnail);
     let pdf: Uint8Array;
     try {
-      pdf = await renderNotesPdf({ notes, thumbnail });
+      pdf = await renderNotesPdf({ notes });
     } catch (err) {
       console.error('pdf render failed', err instanceof Error ? err.message : err);
       throw new AppError('PDF_FAILED', 'Could not render the PDF — try the print version');

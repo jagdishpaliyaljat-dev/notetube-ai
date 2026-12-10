@@ -16,9 +16,9 @@ experience before creating a Supabase project or adding an AI key.
   second (`youtu.be/<id>?t=<seconds>`).
 - **MCQ practice** — 10 / 20 / 30 questions, mixed difficulty, 2-line explanations and a
   timestamp; answer feedback, score, retry-wrong-only, and attempt history.
-- **PDF export** — A4 cover with thumbnail + date, notes with clickable timestamps, MCQ
-  answer key, page numbers, correct Devanagari shaping (bundled Mukta + Noto symbols). A
-  browser-print route (`/print/:id`) is the fallback.
+- **PDF export** — a handwritten-style A4 notebook (no video thumbnail), with ruled paper,
+  clickable timestamps, MCQ answer key, page numbers and correct Devanagari shaping
+  (bundled Kalam + Noto symbols). A browser-print route (`/print/:id`) is the fallback.
 - **Library** — every generated note is saved locally (mock) or in Supabase, with search,
   filters and delete.
 - **Quota** — 3 free generations per UTC day, enforced in Postgres; quota is refunded when a
@@ -35,7 +35,7 @@ experience before creating a Supabase project or adding an AI key.
 | Frontend | React 19, Vite 8, TypeScript 5.9, Tailwind CSS 4, React Router 7, TanStack Query, Zustand |
 | Backend | Supabase Auth (anonymous + Google/email), Postgres + RLS, private Storage bucket, Edge Functions (Deno) |
 | AI | Provider-agnostic layer: Gemini native, OpenRouter, OpenAI or any OpenAI-compatible gateway |
-| PDF | `pdfkit` + merged Mukta/Noto fonts inside the Edge Function |
+| PDF | `pdfkit` + merged Kalam/Noto fonts inside the Edge Function |
 | PWA | Hand-written `public/sw.js` + web manifest, registered in production only |
 
 ## Quick start (no keys, mock mode)
@@ -87,7 +87,7 @@ Full walkthrough: **[docs/SETUP.md](docs/SETUP.md)** · Production checklist:
 ## Android APK
 
 The same Vite build is wrapped with Capacitor in `apps/web/android`. Every push to `main`
-builds a debug APK in GitHub Actions, published on the
+builds a debug APK in GitHub Actions. The current APK is attached to the
 [latest release](https://github.com/jagdishpaliyaljat-dev/notetube-ai/releases/latest).
 
 Build locally (JDK 21 + Android SDK 37):

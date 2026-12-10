@@ -18,6 +18,8 @@ supabase/.env.local
 supabase/.temp/
 supabase/.branches/
 supabase/functions/node_modules/
+supabase/functions/_shared/fonts/*-Merged.ttf
+supabase/functions/_shared/fonts/*-PDF.ttf
 
 # tooling / OS
 .DS_Store
