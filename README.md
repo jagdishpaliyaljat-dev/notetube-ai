@@ -16,9 +16,10 @@ experience before creating a Supabase project or adding an AI key.
   second (`youtu.be/<id>?t=<seconds>`).
 - **MCQ practice** — 10 / 20 / 30 questions, mixed difficulty, 2-line explanations and a
   timestamp; answer feedback, score, retry-wrong-only, and attempt history.
-- **PDF export** — a handwritten-style A4 notebook (no video thumbnail), with ruled paper,
-  clickable timestamps, MCQ answer key, page numbers and correct Devanagari shaping
-  (bundled Kalam + Noto symbols). A browser-print route (`/print/:id`) is the fallback.
+- **PDF export** — a clean, colourful A4 study handout (AkashNiti-style) with numbered
+  section headings, wavy underlines, red/green arrow bullets, timestamp pills, tinted
+  concept boxes, MCQ answer key, checkboxes, page numbers and correct Devanagari shaping
+  (bundled Mukta + Noto symbols). A matching browser-print route (`/print/:id`) is the fallback.
 - **Library** — every generated note is saved locally (mock) or in Supabase, with search,
   filters and delete.
 - **Quota** — 3 free generations per UTC day, enforced in Postgres; quota is refunded when a
@@ -35,7 +36,7 @@ experience before creating a Supabase project or adding an AI key.
 | Frontend | React 19, Vite 8, TypeScript 5.9, Tailwind CSS 4, React Router 7, TanStack Query, Zustand |
 | Backend | Supabase Auth (anonymous + Google/email), Postgres + RLS, private Storage bucket, Edge Functions (Deno) |
 | AI | Provider-agnostic layer: Gemini native, OpenRouter, OpenAI or any OpenAI-compatible gateway |
-| PDF | `pdfkit` + merged Kalam/Noto fonts inside the Edge Function |
+| PDF | `pdfkit` + merged Mukta/Noto fonts inside the Edge Function |
 | PWA | Hand-written `public/sw.js` + web manifest, registered in production only |
 
 ## Quick start (no keys, mock mode)

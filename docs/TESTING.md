@@ -120,10 +120,11 @@ strings out.pdf | grep -o "https://youtu.be/.*?t=[0-9]*" | sort -u
 Checklist:
 
 - [ ] A4 portrait; no blank pages; footer page numbers sequential.
-- [ ] Cover is a handwritten notebook page: no video thumbnail, title/meta/overview/verify
-      link fit without clipping.
-- [ ] Ruled paper and red margin render on every page; text never sits under a page
-      background drawn later.
+- [ ] Cover is a clean AkashNiti-style handout: red title + blue double underline, QR watch
+      box, overview, chapter index with dotted leaders/timestamp pills, how-to steps.
+- [ ] All pages are white with a faint diagonal watermark; no ruled paper or red margin.
+- [ ] Coloured section headings, wavy underlines, arrow bullets and tinted boxes match the
+      reference; timestamp pills are red and clickable.
 - [ ] Devanagari shaping correct (conjuncts, matras); Latin text unaffected.
 - [ ] Subscripts/superscripts (H₂O, C₆H₁₂O₆) keep their digits; arrows, ▶, ✓, ✗ render as
       glyphs, never boxes.

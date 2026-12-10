@@ -1,58 +1,203 @@
 @page {
   size: A4;
-  margin: 12mm 10mm 16mm;
+  margin: 13mm 11mm 15mm;
   @bottom-center {
-    content: "NoteTube AI  ·  " counter(page) " / " counter(pages);
-    font-family: "Kalam", "Noto Sans Devanagari Variable", cursive;
+    content: "notetube.ai  ·  NoteTube AI  ·  " counter(page) " / " counter(pages);
+    font-family: "Inter Variable", "Noto Sans Devanagari Variable", sans-serif;
     font-size: 8pt;
-    color: #9a9aad;
+    color: #9aa3b4;
   }
 }
 
-/* The fallback print view is deliberately a ruled notebook, not a document. */
+/* The fallback print view mirrors the AkashNiti-style PDF: white paper,
+   coloured section headings, arrow bullets, timestamp pills and tinted boxes. */
 .print-doc {
-  font-family: "Kalam", "Noto Sans Devanagari Variable", "Inter Variable", cursive;
-  color: #1d2b49;
-  background-color: #fffdf5;
-  background-image:
-    linear-gradient(to right, transparent 0 24px, rgba(238, 181, 176, 0.75) 24px 25px, transparent 25px),
-    repeating-linear-gradient(to bottom, transparent 0 26px, #dbe7f3 26px 27px);
+  font-family: "Inter Variable", "Noto Sans Devanagari Variable", ui-sans-serif, system-ui, sans-serif;
+  color: #252a33;
+  background-color: #ffffff;
 }
 
 .print-doc * {
-  border-color: #e4d9bd;
+  border-color: #e6eaf1;
+}
+
+.print-brandbar {
+  border-bottom: 2px solid #3b63c9;
 }
 
 .print-title {
-  display: inline;
-  padding: 0 2px;
-  background: linear-gradient(transparent 56%, #f9e3a4 56%, #f9e3a4 94%, transparent 94%);
-  box-decoration-break: clone;
-  -webkit-box-decoration-break: clone;
+  text-wrap: balance;
 }
 
-.print-overview {
-  padding: 12px 14px;
-  border: 1px dashed #e4d9bd;
-  border-radius: 8px;
-  background: #fffaeb;
+.print-title-rule {
+  height: 0;
+  margin: 12px 12% 0;
+  border-top: 2px solid #3b63c9;
+  border-bottom: 1px solid #3b63c9;
 }
 
-.print-stamp-label {
-  display: inline-block;
-  padding: 2px 8px;
-  color: #b33a2f;
-  border: 1px solid #b33a2f;
-  border-radius: 4px;
+.print-kicker {
+  color: #7c8595;
   font-size: 9px;
-  font-weight: 700;
+  font-weight: 800;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  transform: rotate(-2deg);
 }
 
-.print-separator {
-  border-top: 1px dashed #dbe7f3;
+.print-inlecture-title {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: #cf2f2f;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.print-bang {
+  display: inline-grid;
+  place-items: center;
+  width: 19px;
+  height: 19px;
+  border: 1px solid #cf2f2f;
+  border-radius: 50%;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.print-watchbox {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 7px;
+  padding: 10px 12px;
+  background: #fff5f5;
+  border: 1px solid #e7a3a3;
+  border-radius: 6px;
+}
+
+.print-watch-pill,
+.print-stamp {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  padding: 3px 9px;
+  color: #ffffff !important;
+  background: #c92a2a;
+  border: 0;
+  border-radius: 999px;
+  font-size: 9px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.print-stamp {
+  margin-left: auto;
+  padding: 2.5px 8px;
+  font-size: 8.5px;
+}
+
+.print-index-row {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  font-size: 10.5px;
+}
+
+.print-index-num {
+  width: 19px;
+  flex-shrink: 0;
+  font-weight: 800;
+}
+
+.print-index-title {
+  color: #252a33;
+  font-weight: 700;
+}
+
+.print-leader {
+  flex: 1;
+  align-self: center;
+  border-bottom: 1px dotted #a8b0bf;
+  transform: translateY(1px);
+}
+
+.print-howto {
+  padding: 10px 12px;
+  background: #f2f7ff;
+  border: 1px solid #9db9ea;
+  border-radius: 6px;
+}
+
+.print-step {
+  display: inline-grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 17px;
+  height: 17px;
+  margin-top: 1px;
+  color: #3b63c9;
+  border: 1px solid #3b63c9;
+  border-radius: 50%;
+  font-size: 9px;
+  font-weight: 800;
+}
+
+.print-tile {
+  padding: 7px 10px;
+  border: 1px solid;
+  border-left-width: 3px;
+  border-radius: 5px;
+  font-size: 9.5px;
+  font-weight: 700;
+}
+
+.print-tile-0 {
+  color: #cf2f2f;
+  background: #fff5f5;
+  border-color: #e7a3a3;
+}
+
+.print-tile-1 {
+  color: #3b63c9;
+  background: #f2f7ff;
+  border-color: #9db9ea;
+}
+
+.print-tile-2 {
+  color: #1c8a58;
+  background: #f1fbf5;
+  border-color: #9bd3b5;
+}
+
+.print-tile-3 {
+  color: #6d43a6;
+  background: #f8f4ff;
+  border-color: #c2abe3;
+}
+
+.print-sec-0 {
+  color: #cf2f2f;
+}
+
+.print-sec-1 {
+  color: #3b63c9;
+}
+
+.print-sec-2 {
+  color: #1c8a58;
+}
+
+.print-sec-3 {
+  color: #6d43a6;
+}
+
+.print-section-head {
+  display: flex;
+  align-items: center;
+  gap: 9px;
 }
 
 .print-num {
@@ -61,104 +206,133 @@
   place-items: center;
   width: 22px;
   height: 22px;
-  color: #b33a2f;
-  border: 1.5px solid #b33a2f;
+  color: currentColor;
+  border: 1.5px solid currentColor;
   border-radius: 50%;
   font-size: 12px;
-  font-weight: 700;
-  transform: rotate(-3deg);
+  font-weight: 800;
 }
 
 .print-section-title {
-  text-decoration: underline wavy rgba(179, 58, 47, 0.45);
-  text-underline-offset: 5px;
+  text-decoration: underline wavy currentColor;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 6px;
 }
 
-.print-stamp {
+.print-arrow {
   flex-shrink: 0;
-  margin-left: auto;
-  padding-bottom: 1px;
-  color: #b33a2f;
-  border-bottom: 1px dashed #b33a2f;
-  font-size: 10.5px;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-}
-
-.print-dot {
-  flex-shrink: 0;
-  width: 5px;
-  height: 5px;
-  margin-top: 0.62em;
-  background: #b33a2f;
-  border-radius: 50%;
+  font-weight: 800;
 }
 
 .print-box {
-  padding: 10px 12px;
-  border: 1px dashed #e4d9bd;
-  border-radius: 8px;
+  padding: 9px 12px;
+  border: 1px solid;
+  border-radius: 6px;
+}
+
+.print-box-label {
+  font-size: 8.5px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
 }
 
 .print-def {
-  background: #fbe9e5;
-  border-color: #e9c4bd;
+  color: #6d43a6;
+  background: #f8f4ff;
+  border-color: #c2abe3;
 }
 
 .print-formula {
   background: #fff7d6;
-  border-color: #e7c96d;
+  border-color: #e5c260;
 }
 
 .print-yaad {
-  background: #fdf2d4;
-  border-color: #e8cc8a;
+  background: #f1fbf5;
+  border-color: #9bd3b5;
 }
 
 .print-tip {
-  background: #e9f1ff;
-  border-color: #b9cdea;
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  font-size: 10.5px;
 }
 
-.print-quick {
-  background: #fffaeb;
+.print-quick-banner {
+  display: inline-block;
+  padding: 4px 12px;
+  color: #cf2f2f;
+  background: #fff3b0;
+  border: 1px solid #e2a400;
+  border-radius: 3px;
+  font-size: 13px;
+  font-weight: 800;
 }
 
-.print-key {
-  background: #fffdf5;
+.print-check {
+  width: 9px;
+  height: 9px;
+  flex-shrink: 0;
+  margin-top: 3px;
+  border: 1px solid #6f7a8c;
+}
+
+.print-answer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  color: #1c8a58;
+  font-size: 10.5px;
+  font-weight: 700;
 }
 
 .print-table {
   overflow: hidden;
-  border: 1px solid #e4d9bd;
-  border-radius: 6px;
+  border: 1px solid #e7a3a3;
+  border-radius: 5px;
 }
 
 .print-table th {
-  background: #fbecc3;
-  border-bottom: 1px solid #e4d9bd;
+  color: #cf2f2f;
+  background: #fff5f5;
+  border-bottom: 1px solid #e7a3a3;
   text-align: left;
 }
 
 .print-table td {
-  border-bottom: 1px solid #eee2c6;
+  border-top: 1px solid #f0d3d3;
 }
 
-.print-table tr:last-child td {
-  border-bottom: 0;
+.print-key {
+  background: #fff7d6;
+  border-color: #e5c260;
+}
+
+.print-verify {
+  padding: 8px 12px;
+  background: #f2f7ff;
+  border: 1px solid #9db9ea;
+  border-radius: 5px;
+}
+
+.print-separator {
+  border-top: 1px solid #e6eaf1;
 }
 
 @media print {
   html,
   body {
-    background: #fff !important;
-    color: #1d2b49 !important;
+    color: #252a33 !important;
+    background: #ffffff !important;
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
   }
 
   body {
-    font-size: 11pt;
+    font-size: 10.5pt;
   }
 
   .print-toolbar,
@@ -168,35 +342,33 @@
   }
 
   .print-root {
-    background: #fff !important;
+    background: #ffffff !important;
   }
 
   .print-doc {
-    margin: 0 !important;
     width: 100% !important;
     max-width: none !important;
+    margin: 0 !important;
+    background: #ffffff !important;
     border: 0 !important;
-    background-color: #fffdf5 !important;
     box-shadow: none !important;
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
   }
 
-  /* Keep the text column to the right of the red margin line. */
   .print-cover {
     break-after: page;
-    padding: 0 5mm 8mm 12mm !important;
+    padding: 0 !important;
   }
 
-  .print-notes {
-    padding: 0 5mm 0 12mm !important;
+  .print-notes,
+  .print-mcqs {
+    padding: 0 !important;
     border: 0 !important;
   }
 
   .print-mcqs {
     break-before: page;
-    padding: 0 5mm 0 12mm !important;
-    border: 0 !important;
   }
 
   .print-section,
@@ -204,16 +376,12 @@
     break-inside: avoid;
   }
 
-  .print-stamp,
-  .print-key a {
-    color: #b33a2f !important;
-  }
-
   a {
+    color: inherit !important;
     text-decoration: none !important;
   }
 
   .print-doc footer {
-    padding: 4mm 5mm 0 12mm !important;
+    padding: 4mm 0 0 !important;
   }
 }

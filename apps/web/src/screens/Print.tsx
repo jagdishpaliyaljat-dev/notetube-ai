@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useNavigate, useParams } from 'react-router-dom'
-import { ArrowLeft, Download, Printer, Sparkles } from 'lucide-react'
+import { ArrowLeft, Download, Printer } from 'lucide-react'
 import { api } from '@/lib/api'
 import { openDownload } from '@/lib/download'
 import { errorText } from '@/lib/errors'
@@ -71,6 +71,7 @@ export function PrintScreen() {
   }
 
   const created = new Date(record.createdAt)
+  const duration = notes.durationSec ? formatDuration(notes.durationSec, ui) : ''
 
   return (
     <div className="print-root">
@@ -94,86 +95,114 @@ export function PrintScreen() {
         </div>
       </div>
 
-      <main className="print-doc print-paper mx-auto my-5 w-full max-w-[820px] text-[#1d2b49] shadow-xl print:my-0 print:max-w-none print:shadow-none">
+      <main className="print-doc print-paper mx-auto my-5 w-full max-w-[820px] text-[#252a33] shadow-xl print:my-0 print:max-w-none print:shadow-none">
         {/* cover */}
-        <section className="print-cover px-8 pb-8 pt-10 sm:px-12 sm:pt-12">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <span className="grid h-8 w-8 place-items-center rounded-lg bg-[#b33a2f] text-white">
-                <svg viewBox="0 0 24 24" width="15" height="15" fill="none">
-                  <path d="M8.6 5.8v12.4L18.4 12 8.6 5.8Z" fill="currentColor" />
-                </svg>
-              </span>
-              <span className="text-[15px] font-extrabold tracking-tight text-[#1d2b49]">
-                Note<span className="text-[#b33a2f]">Tube</span> AI
-              </span>
-            </div>
-            <span className="print-stamp-label">
-              {notesLanguageLabel(notes.language, ui)} · {notes.style === 'short' ? t(ui, 'home.styleShort') : t(ui, 'home.styleDetailed')}
+        <section className="print-cover px-8 pb-8 pt-8 sm:px-12">
+          <div className="print-brandbar flex items-center justify-between pb-2">
+            <span className="text-[12px] font-extrabold tracking-[0.16em] text-[#5c6a8d]">NOTETUBE AI</span>
+            <span className="text-[9.5px] font-semibold text-[#7c8595]">
+              {formatDate(created, ui)} · {notesLanguageLabel(notes.language, ui)} · {notes.style === 'short' ? t(ui, 'home.styleShort') : t(ui, 'home.styleDetailed')}
             </span>
           </div>
 
-          <div className="mt-10">
-            <div>
-              <p className="text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#b33a2f]">{t(ui, 'brand.tagline')}</p>
-              <h1 className="print-title mt-2 text-[26px] font-black leading-[1.22] tracking-[-0.01em] sm:text-[31px]">{notes.title}</h1>
-              <p className="mt-4 text-[12.5px] font-medium text-[#788193]">
-                {notes.channel}
-                {notes.durationSec ? ` · ${formatDuration(notes.durationSec, ui)}` : ''}
-              </p>
-              <p className="mt-1 text-[12.5px] font-medium text-[#788193]">{t(ui, 'print.coverDate', { date: formatDate(created, ui) })}</p>
-              <div className="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-[10.5px] font-semibold text-[#788193]">
-                <span>
-                  {notes.sections.length} {t(ui, 'notes.sections')}
-                </span>
-                <span>{notes.mcqs.length} MCQ</span>
-                <a href={`https://youtu.be/${notes.videoId}`} className="text-[#b33a2f] underline decoration-wavy underline-offset-2">
-                  youtu.be/{notes.videoId}
-                </a>
+          <h1 className="print-title mt-10 text-center text-[26px] font-extrabold leading-[1.25] tracking-[-0.01em] text-[#cf2f2f] sm:text-[31px]">
+            {notes.title}
+          </h1>
+          <div className="print-title-rule" />
+          <p className="mt-4 text-center text-[11.5px] font-medium text-[#7c8595]">
+            {notes.channel}
+            {duration ? ` · ${duration}` : ''} · {t(ui, 'brand.tagline')}
+          </p>
+
+          <div className="print-inlecture mt-8">
+            <h2 className="print-inlecture-title">
+              <span className="print-bang">!</span>
+              {t(ui, 'print.inLecture')}
+            </h2>
+            <div className="print-watchbox">
+              <div className="min-w-0 flex-1">
+                <p className="text-[11px] font-bold text-[#252a33]">
+                  {notes.sections.length} {t(ui, 'notes.sections')} · {notes.mcqs.length} MCQs
+                </p>
+                <p className="mt-0.5 text-[9.5px] text-[#7c8595]">{t(ui, 'notes.verify')}</p>
               </div>
+              <a href={youtubeUrlAt(notes.videoId, 0)} className="print-watch-pill">
+                ▶ {t(ui, 'print.watch')} · 0:00
+              </a>
             </div>
           </div>
 
-          <div className="print-overview mt-8">
-            <p className="text-[9px] font-extrabold uppercase tracking-[0.16em] text-[#b33a2f]">{t(ui, 'notes.overview')}</p>
-            <p className="mt-1.5 text-[12.5px] leading-[1.75]">{notes.overview}</p>
+          <p className="mt-6 text-[11.5px] leading-[1.85]">{notes.overview}</p>
+
+          <div className="print-index mt-6">
+            <p className="print-kicker">{t(ui, 'notes.sections')}</p>
+            <ol className="mt-2 space-y-1.5">
+              {notes.sections.map((section, i) => (
+                <li key={i} className="print-index-row">
+                  <span className={`print-index-num print-sec-${i % 4}`}>{i + 1}.</span>
+                  <span className="print-index-title">{section.heading}</span>
+                  <span className="print-leader" />
+                  <a href={youtubeUrlAt(notes.videoId, section.startTime)} className="print-stamp">
+                    ▶ {formatTime(section.startTime)}
+                  </a>
+                </li>
+              ))}
+            </ol>
           </div>
-          <p className="mt-4 flex gap-1.5 text-[10.5px] leading-relaxed text-[#788193]">
-            <Sparkles className="mt-0.5 h-3 w-3 shrink-0 text-[#b33a2f]" />
-            {t(ui, 'notes.verify')}
-          </p>
+
+          <div className="print-howto mt-6">
+            <p className="print-kicker text-[#3b63c9]">{t(ui, 'print.howTo')}</p>
+            <ol className="mt-2 space-y-1.5">
+              {[t(ui, 'print.howTo1'), t(ui, 'print.howTo2'), t(ui, 'print.howTo3')].map((step, i) => (
+                <li key={i} className="flex items-start gap-2.5 text-[10.5px] leading-[1.6]">
+                  <span className="print-step">{i + 1}</span>
+                  <span>{step}</span>
+                </li>
+              ))}
+            </ol>
+          </div>
+
+          <div className="mt-6">
+            <p className="print-kicker">{t(ui, 'print.inside')}</p>
+            <div className="mt-2 grid grid-cols-2 gap-2">
+              <span className="print-tile print-tile-0">{notes.sections.length} {t(ui, 'notes.sections')}</span>
+              <span className="print-tile print-tile-1">{notes.mcqs.length} MCQs + {t(ui, 'result.answerKey')}</span>
+              <span className="print-tile print-tile-2">{t(ui, 'print.clickableTimestamps')}</span>
+              <span className="print-tile print-tile-3">{t(ui, 'notes.quickRevision')}</span>
+            </div>
+          </div>
         </section>
 
         {/* notes */}
-        <section className="print-notes print-separator px-8 py-7 sm:px-12">
-          <h2 className="text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#b33a2f]">{t(ui, 'notes.sections')}</h2>
+        <section className="print-notes px-8 py-7 sm:px-12">
           {notes.sections.map((section, i) => (
-            <article key={i} className="print-section mt-5 break-inside-avoid-page">
-              <div className="flex items-baseline gap-2">
-                <span className="print-num">{i + 1}</span>
-                <h3 className="print-section-title text-[15px] font-extrabold leading-snug">{section.heading}</h3>
+            <article key={i} className="print-section mt-6 first:mt-0 break-inside-avoid-page">
+              <div className="print-section-head">
+                <span className={`print-num print-sec-${i % 4}`}>{i + 1}</span>
+                <h3 className={`print-section-title print-sec-${i % 4} text-[15px] font-extrabold leading-snug`}>{section.heading}</h3>
                 <a href={youtubeUrlAt(notes.videoId, section.startTime)} className="print-stamp">
-                  {formatTime(section.startTime)}
+                  ▶ {formatTime(section.startTime)}
                 </a>
               </div>
 
-              <ul className="mt-2 space-y-1.5 pl-1">
+              <ul className="mt-3 space-y-2">
                 {section.points.map((p, pi) => (
-                  <li key={pi} className="flex gap-2 text-[11.5px] leading-[1.72]">
-                    <span className="print-dot" />
+                  <li key={pi} className="flex gap-2.5 text-[11.5px] leading-[1.75]">
+                    <span className={`print-arrow ${pi % 2 === 0 ? 'text-[#cf2f2f]' : 'text-[#1c8a58]'}`}>→</span>
                     <span>{p}</span>
                   </li>
                 ))}
               </ul>
 
               {section.definitions?.length ? (
-                <div className="print-box print-def mt-2.5">
-                  <p className="text-[8.5px] font-extrabold uppercase tracking-[0.14em] text-[#b33a2f]">{t(ui, 'notes.definitions')}</p>
-                  <dl className="mt-1 space-y-1.5">
+                <div className="print-box print-def mt-3">
+                  <p className="print-box-label">{t(ui, 'notes.definitions')}</p>
+                  <dl className="mt-1.5 space-y-1.5">
                     {section.definitions.map((d, di) => (
-                      <div key={di}>
-                        <dt className="text-[11px] font-bold text-[#b33a2f]">{d.term}</dt>
-                        <dd className="text-[10.5px] leading-[1.65] text-[#27354d]">{d.meaning}</dd>
+                      <div key={di} className="flex flex-wrap items-baseline gap-x-2">
+                        <dt className="text-[11px] font-bold text-[#6d43a6]">{d.term}</dt>
+                        <span className="text-[11px] font-bold text-[#6d43a6]">→</span>
+                        <dd className="min-w-[60%] flex-1 text-[10.5px] leading-[1.7] text-[#343943]">{d.meaning}</dd>
                       </div>
                     ))}
                   </dl>
@@ -181,20 +210,21 @@ export function PrintScreen() {
               ) : null}
 
               {section.formulas?.length ? (
-                <div className="print-box print-formula mt-2">
-                  <p className="text-[8.5px] font-extrabold uppercase tracking-[0.14em] text-[#b33a2f]">{t(ui, 'notes.formulas')}</p>
+                <div className="print-box print-formula mt-3">
+                  <p className="print-box-label text-[#9a6a05]">{t(ui, 'notes.formulas')}</p>
                   {section.formulas.map((f, fi) => (
                     <div key={fi} className="mt-1">
-                      {f.name ? <p className="text-[9px] font-bold uppercase tracking-wide text-[#788193]">{f.name}</p> : null}
-                      <p className="text-[11.5px] font-semibold leading-relaxed">{f.formula}</p>
-                      {f.note ? <p className="text-[9.5px] text-[#788193]">{f.note}</p> : null}
+                      {f.name ? <p className="text-[8.5px] font-bold uppercase tracking-wide text-[#9a6a05]">{f.name}</p> : null}
+                      <p className="text-[11.5px] font-bold leading-relaxed text-[#252a33]">{f.formula}</p>
+                      {f.note ? <p className="text-[9.5px] text-[#7c8595]">{f.note}</p> : null}
                     </div>
                   ))}
                 </div>
               ) : null}
 
               {section.tables?.map((table, ti) => (
-                <div key={ti} className="print-table mt-2.5 overflow-hidden">
+                <div key={ti} className="print-table mt-3 overflow-hidden">
+                  {table.title ? <p className="px-2 pt-1.5 text-[8.5px] font-bold uppercase tracking-wide text-[#7c8595]">{table.title}</p> : null}
                   <table className="w-full border-collapse text-left">
                     <thead>
                       <tr>
@@ -209,7 +239,7 @@ export function PrintScreen() {
                       {table.rows.map((row, ri) => (
                         <tr key={ri}>
                           {row.map((cell, ci) => (
-                            <td key={ci} className={`px-2 py-1.5 text-[9.5px] leading-snug ${ci === 0 ? 'font-semibold' : 'text-[#27354d]'}`}>
+                            <td key={ci} className={`px-2 py-1.5 text-[9.5px] leading-snug ${ci === 0 ? 'font-semibold' : 'text-[#343943]'}`}>
                               {cell}
                             </td>
                           ))}
@@ -221,80 +251,117 @@ export function PrintScreen() {
               ))}
 
               {section.yaadRakho?.length ? (
-                <div className="print-box print-yaad mt-2">
-                  <p className="text-[8.5px] font-extrabold uppercase tracking-[0.14em] text-[#9a5a05]">{t(ui, 'notes.yaadRakho')}</p>
-                  <ul className="mt-1 space-y-0.5">
+                <div className="print-box print-yaad mt-3">
+                  <p className="print-box-label text-[#1c8a58]">★ {t(ui, 'notes.yaadRakho')}</p>
+                  <ul className="mt-1.5 space-y-1">
                     {section.yaadRakho.map((y, yi) => (
-                      <li key={yi} className="text-[10.5px] leading-[1.6]">★ {y}</li>
+                      <li key={yi} className="flex gap-2 text-[10.5px] leading-[1.65]">
+                        <span className="font-bold text-[#1c8a58]">→</span>
+                        <span>{y}</span>
+                      </li>
                     ))}
                   </ul>
                 </div>
               ) : null}
 
               {section.examTip ? (
-                <div className="print-box print-tip mt-2">
-                  <p className="text-[8.5px] font-extrabold uppercase tracking-[0.14em] text-[#2458a6]">{t(ui, 'notes.examTip')}</p>
-                  <p className="mt-0.5 text-[10.5px] leading-[1.65]">{section.examTip}</p>
+                <div className="print-tip mt-2.5">
+                  <span className="text-[#cf2f2f]">★</span>
+                  <b className="text-[#cf2f2f]">{t(ui, 'notes.examTip')}</b>
+                  <span className="text-[10.5px] leading-[1.7]">{section.examTip}</span>
                 </div>
               ) : null}
             </article>
           ))}
 
-          <div className="print-box print-quick mt-6">
-            <h3 className="text-[9px] font-extrabold uppercase tracking-[0.16em] text-[#b33a2f]">{t(ui, 'notes.quickRevision')}</h3>
-            <ol className="mt-2 space-y-1">
+          <div className="print-quick mt-7 break-inside-avoid">
+            <h3 className="print-quick-banner">⚡ {t(ui, 'notes.quickRevision')}</h3>
+            <ul className="mt-3 space-y-1.5">
               {notes.summary.map((line, i) => (
-                <li key={i} className="flex gap-2 text-[10.5px] leading-[1.65]">
-                  <span className="w-3 shrink-0 font-bold text-[#b33a2f]">{i + 1}.</span>
+                <li key={i} className="flex gap-2.5 text-[10.5px] leading-[1.7]">
+                  <span className="print-check" />
                   <span>{line}</span>
                 </li>
               ))}
-            </ol>
+            </ul>
           </div>
+
+          {!notes.mcqs.length ? (
+            <div className="print-verify mt-5">
+              <p className="print-box-label text-[#3b63c9]">{t(ui, 'notes.verify')}</p>
+              <a href={`https://youtu.be/${notes.videoId}`} className="text-[10px] font-bold text-[#3b63c9]">
+                youtu.be/{notes.videoId}
+              </a>
+            </div>
+          ) : null}
         </section>
 
         {/* mcqs */}
-        <section className="print-mcqs print-separator break-before-page px-8 py-7 sm:px-12">
-          <h2 className="text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#b33a2f]">{t(ui, 'notes.practice')}</h2>
-          <p className="mt-1 text-[10px] text-[#788193]">{notes.mcqs.length} MCQs · {t(ui, 'result.answerKey')}</p>
-          <ol className="mt-3 space-y-3">
+        <section className="print-mcqs print-separator px-8 py-7 sm:px-12">
+          <div className="print-section-head">
+            <span className="print-num print-sec-0">?</span>
+            <h2 className="print-section-title print-sec-0 text-[16px] font-extrabold">
+              {t(ui, 'notes.practice')} · {notes.mcqs.length}
+            </h2>
+          </div>
+
+          <ol className="mt-4 space-y-4">
             {notes.mcqs.map((q, i) => (
               <li key={i} className="print-mcq break-inside-avoid">
-                <p className="text-[11.5px] font-bold leading-snug">
-                  {i + 1}. {q.question}
+                <p className="text-[11.5px] leading-snug">
+                  <span className="mr-1.5 font-extrabold text-[#1c8a58]">
+                    {t(ui, 'print.eg')} {i + 1}
+                  </span>
+                  <span className="font-semibold text-[#252a33]">{q.question}</span>
                 </p>
-                <div className="mt-1 grid grid-cols-2 gap-x-4 gap-y-0.5">
+                <div className="mt-1.5 space-y-0.5 pl-4">
                   {q.options.map((opt, oi) => (
-                    <p key={oi} className="text-[10.5px] leading-snug text-[#27354d]">
-                      <span className="font-bold text-[#b33a2f]">{mcqAnswerLetter(oi)}.</span> {opt}
+                    <p key={oi} className="text-[10.5px] leading-snug text-[#343943]">
+                      <span className="font-bold text-[#7c8595]">{mcqAnswerLetter(oi)}.</span> {opt}
                     </p>
                   ))}
                 </div>
+                <p className="print-answer mt-1.5">
+                  <span>
+                    {t(ui, 'print.answer')}: {mcqAnswerLetter(q.correctIndex)}. {q.options[q.correctIndex] ?? ''}
+                  </span>
+                  <a href={youtubeUrlAt(notes.videoId, q.timestamp)} className="print-stamp">
+                    ▶ {formatTime(q.timestamp)}
+                  </a>
+                </p>
+                <p className="mt-1 text-[9.5px] leading-[1.65] text-[#7c8595]">
+                  <b>{t(ui, 'print.solution')}:</b> {q.explanation}
+                </p>
               </li>
             ))}
           </ol>
 
           <div className="print-box print-key mt-6 break-inside-avoid">
-            <h3 className="text-[9px] font-extrabold uppercase tracking-[0.16em] text-[#b33a2f]">{t(ui, 'result.answerKey')}</h3>
-            <div className="mt-2 grid grid-cols-3 gap-x-6 gap-y-1.5 sm:grid-cols-4">
+            <h3 className="print-box-label text-[#9a6a05]">{t(ui, 'result.answerKey')}</h3>
+            <div className="mt-2 grid grid-cols-4 gap-x-6 gap-y-1.5 sm:grid-cols-5">
               {notes.mcqs.map((q, i) => (
-                <div key={i} className="flex items-center justify-between gap-2 border-b border-dashed border-[#e4d9bd] pb-1 text-[10px]">
-                  <span className="font-semibold text-[#788193]">Q{i + 1}</span>
-                  <span className="font-extrabold text-[#b33a2f]">{mcqAnswerLetter(q.correctIndex)}</span>
-                  <a href={youtubeUrlAt(notes.videoId, q.timestamp)} className="tabular-nums text-[#2458a6]">
-                    {formatTime(q.timestamp)}
-                  </a>
+                <div key={i} className="flex items-baseline justify-between gap-2 border-b border-dashed border-[#e5c260] pb-1 text-[10px]">
+                  <span className="font-semibold text-[#7c8595]">{i + 1}</span>
+                  <span className="font-extrabold text-[#1c8a58]">{mcqAnswerLetter(q.correctIndex)}</span>
                 </div>
               ))}
             </div>
-            <p className="mt-3 text-[9px] leading-relaxed text-[#788193]">{t(ui, 'notes.verify')}</p>
+          </div>
+
+          <div className="print-verify mt-5">
+            <p className="print-box-label text-[#3b63c9]">{t(ui, 'notes.verify')}</p>
+            <a href={`https://youtu.be/${notes.videoId}`} className="text-[10px] font-bold text-[#3b63c9]">
+              youtu.be/{notes.videoId}
+            </a>
           </div>
         </section>
 
-        <footer className="print-separator flex items-center justify-between px-8 py-4 text-[8.5px] font-semibold uppercase tracking-[0.12em] text-[#9a9aad] sm:px-12">
-          <span>NoteTube AI</span>
+        <footer className="print-separator flex items-center justify-between px-8 py-4 text-[8.5px] font-semibold uppercase tracking-[0.12em] text-[#9aa3b4] sm:px-12">
+          <span>notetube.ai · YouTube Notes</span>
           <span>{notes.title.slice(0, 48)}</span>
-          <span>youtu.be/{notes.videoId}</span>
+          <a href={`https://youtu.be/${notes.videoId}`} className="text-[#9aa3b4]">
+            youtu.be/{notes.videoId}
+          </a>
         </footer>
       </main>
     </div>
