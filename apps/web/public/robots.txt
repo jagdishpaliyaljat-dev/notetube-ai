@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+
+# APIs, generated PDFs and private routes should not be indexed.
+Disallow: /auth/
+Disallow: /processing/
+Disallow: /print/

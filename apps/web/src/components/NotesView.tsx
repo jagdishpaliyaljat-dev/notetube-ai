@@ -1,0 +1,396 @@
+import { useState, type ReactNode } from 'react'
+import {
+  BookOpen,
+  FunctionSquare,
+  Lightbulb,
+  ListChecks,
+  Quote,
+  Sparkles,
+  Target
+} from 'lucide-react'
+import { formatTime, youtubeUrlAt } from '@/lib/format'
+import type { Definition, Formula, NoteTable, NotesData, Section } from '@/lib/types'
+import { usePlayer } from './YouTubePlayer'
+import { usePrefs } from '@/store/prefs'
+import { t } from '@/lib/i18n'
+
+/* ----------------------------- highlight ----------------------------- */
+
+export function Highlight({ text, query }: { text: string; query?: string }) {
+  const q = query?.trim()
+  if (!q || q.length < 2) return <>{text}</>
+  const lower = text.toLocaleLowerCase()
+  const needle = q.toLocaleLowerCase()
+  const parts: ReactNode[] = []
+  let cursor = 0
+  let idx = lower.indexOf(needle)
+  let guard = 0
+  while (idx >= 0 && guard < 60) {
+    if (idx > cursor) parts.push(text.slice(cursor, idx))
+    parts.push(
+      <mark key={`m${guard}`} className="rounded-[3px] bg-accent/25 px-0.5 text-ink">
+        {text.slice(idx, idx + q.length)}
+      </mark>
+    )
+    cursor = idx + q.length
+    idx = lower.indexOf(needle, cursor)
+    guard++
+  }
+  parts.push(text.slice(cursor))
+  return <>{parts}</>
+}
+
+export function RichText({ text, query }: { text: string; query?: string }) {
+  const chunks = text.split(/(\*\*[^*]+\*\*|`[^`]+`)/g)
+  return (
+    <>
+      {chunks.map((chunk, i) => {
+        if (chunk.startsWith('**') && chunk.endsWith('**') && chunk.length > 4) {
+          return (
+            <strong key={i} className="font-bold text-ink">
+              <Highlight text={chunk.slice(2, -2)} query={query} />
+            </strong>
+          )
+        }
+        if (chunk.startsWith('`') && chunk.endsWith('`') && chunk.length > 2) {
+          return (
+            <code key={i} className="rounded bg-surface2 px-1 py-0.5 font-mono text-[0.9em]">
+              {chunk.slice(1, -1)}
+            </code>
+          )
+        }
+        return <Highlight key={i} text={chunk} query={query} />
+      })}
+    </>
+  )
+}
+
+/* --------------------------- timestamp chip --------------------------- */
+
+export function TimestampChip({
+  seconds,
+  videoId,
+  onSeek,
+  subtle = false
+}: {
+  seconds: number
+  videoId: string
+  onSeek?: (sec: number) => void
+  subtle?: boolean
+}) {
+  const player = usePlayer()
+  const ui = usePrefs((s) => s.uiLang)
+  const label = formatTime(seconds)
+
+  const handle = () => {
+    if (onSeek) {
+      onSeek(seconds)
+      return
+    }
+    if (player) {
+      player.seek(seconds, true)
+      return
+    }
+    window.open(youtubeUrlAt(videoId, seconds), '_blank', 'noopener')
+  }
+
+  return (
+    <button
+      onClick={handle}
+      className={`inline-flex shrink-0 items-center gap-1 rounded-full border py-0.5 pl-1.5 pr-2 font-mono text-[11px] font-bold tabular-nums transition-colors active:scale-95 ${
+        subtle
+          ? 'border-line bg-surface text-muted hover:border-accent/40 hover:text-accent'
+          : 'border-accent/25 bg-accent-soft text-accent'
+      }`}
+      aria-label={t(ui, 'a11y.timestamp', { time: label })}
+    >
+      <span className={`h-1.5 w-1.5 rounded-full ${subtle ? 'bg-muted' : 'bg-accent'}`} />
+      {label}
+    </button>
+  )
+}
+
+/* ------------------------------ boxes ------------------------------- */
+
+function Box({
+  tone,
+  icon,
+  title,
+  children
+}: {
+  tone: 'accent' | 'warn' | 'good'
+  icon: ReactNode
+  title: string
+  children: ReactNode
+}) {
+  const styles = {
+    accent: 'border-accent/20 bg-accent-soft/60 text-accent',
+    warn: 'border-warn/25 bg-warn-soft/70 text-warn',
+    good: 'border-good/25 bg-good-soft/70 text-good'
+  }[tone]
+  return (
+    <div className={`mt-3 rounded-2xl border p-3.5 ${styles}`}>
+      <div className="mb-2 flex items-center gap-1.5 text-[12px] font-extrabold uppercase tracking-wide">
+        {icon}
+        <span>{title}</span>
+      </div>
+      <div className="text-ink">{children}</div>
+    </div>
+  )
+}
+
+function Definitions({ items, query }: { items: Definition[]; query?: string }) {
+  const ui = usePrefs((s) => s.uiLang)
+  return (
+    <Box tone="accent" icon={<BookOpen className="h-3.5 w-3.5" />} title={t(ui, 'notes.definitions')}>
+      <dl className="space-y-2.5">
+        {items.map((d, i) => (
+          <div key={i} className="rounded-xl bg-surface/70 p-2.5">
+            <dt className="text-[13.5px] font-bold leading-snug">
+              <RichText text={d.term} query={query} />
+            </dt>
+            <dd className="mt-1 text-[13px] leading-[1.65] text-muted">
+              <RichText text={d.meaning} query={query} />
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </Box>
+  )
+}
+
+function Formulas({ items, query }: { items: Formula[]; query?: string }) {
+  const ui = usePrefs((s) => s.uiLang)
+  return (
+    <Box tone="good" icon={<FunctionSquare className="h-3.5 w-3.5" />} title={t(ui, 'notes.formulas')}>
+      <div className="space-y-2">
+        {items.map((f, i) => (
+          <div key={i} className="rounded-xl bg-surface/70 px-3 py-2.5">
+            {f.name ? <p className="mb-1 text-[11px] font-bold uppercase tracking-wide text-muted">{f.name}</p> : null}
+            <p className="overflow-x-auto whitespace-pre-wrap break-words font-mono text-[13.5px] font-semibold leading-relaxed text-ink">
+              <RichText text={f.formula} query={query} />
+            </p>
+            {f.note ? (
+              <p className="mt-1 text-[11.5px] leading-snug text-muted">
+                <RichText text={f.note} query={query} />
+              </p>
+            ) : null}
+          </div>
+        ))}
+      </div>
+    </Box>
+  )
+}
+
+function YaadRakho({ items, query }: { items: string[]; query?: string }) {
+  const ui = usePrefs((s) => s.uiLang)
+  return (
+    <Box tone="warn" icon={<Lightbulb className="h-3.5 w-3.5" />} title={t(ui, 'notes.yaadRakho')}>
+      <ul className="space-y-1.5">
+        {items.map((item, i) => (
+          <li key={i} className="flex gap-2 text-[13.5px] leading-[1.65]">
+            <Sparkles className="mt-[3px] h-3.5 w-3.5 shrink-0 text-warn" />
+            <span>
+              <RichText text={item} query={query} />
+            </span>
+          </li>
+        ))}
+      </ul>
+    </Box>
+  )
+}
+
+function ExamTip({ text, query }: { text: string; query?: string }) {
+  const ui = usePrefs((s) => s.uiLang)
+  return (
+    <Box tone="accent" icon={<Target className="h-3.5 w-3.5" />} title={t(ui, 'notes.examTip')}>
+      <p className="text-[13.5px] leading-[1.7]">
+        <Quote className="mr-1 inline h-3.5 w-3.5 text-accent/60" />
+        <RichText text={text} query={query} />
+      </p>
+    </Box>
+  )
+}
+
+function NotesTableBlock({ table, query }: { table: NoteTable; query?: string }) {
+  const ui = usePrefs((s) => s.uiLang)
+  return (
+    <div className="mt-3 overflow-hidden rounded-2xl border border-line">
+      <div className="flex items-center gap-1.5 border-b border-line bg-surface2 px-3 py-2 text-[11px] font-bold uppercase tracking-wide text-muted">
+        <ListChecks className="h-3.5 w-3.5" />
+        {table.title || t(ui, 'notes.table')}
+      </div>
+      <div className="overflow-x-auto">
+        <table className="w-full min-w-[440px] border-collapse text-left text-[13px]">
+          <thead>
+            <tr className="bg-surface2/60">
+              {table.headers.map((h, i) => (
+                <th key={i} className="border-b border-line px-3 py-2 font-bold text-ink">
+                  <RichText text={h} query={query} />
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {table.rows.map((row, ri) => (
+              <tr key={ri} className="odd:bg-surface even:bg-surface2/30">
+                {row.map((cell, ci) => (
+                  <td key={ci} className={`px-3 py-2 align-top leading-snug ${ci === 0 ? 'font-semibold text-ink' : 'text-muted'}`}>
+                    <RichText text={cell} query={query} />
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  )
+}
+
+/* ----------------------------- sections ----------------------------- */
+
+function PointList({ points, query }: { points: string[]; query?: string }) {
+  return (
+    <ul className="mt-2.5 space-y-2">
+      {points.map((p, i) => (
+        <li key={i} className="relative pl-4 text-[14.5px] leading-[1.72] text-ink/90">
+          <span className="absolute left-0 top-[0.66em] h-1.5 w-1.5 rounded-full bg-accent/70" />
+          <RichText text={p} query={query} />
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+function SectionBlock({ section, index, videoId, query, onSeek }: { section: Section; index: number; videoId: string; query?: string; onSeek?: (s: number) => void }) {
+  return (
+    <section id={`section-${index + 1}`} className="scroll-mt-24 py-5">
+      <div className="mb-2 flex items-start gap-2.5">
+        <span className="mt-1 grid h-6 w-6 shrink-0 place-items-center rounded-lg bg-accent text-[11px] font-extrabold text-accent-ink">
+          {index + 1}
+        </span>
+        <div className="min-w-0 flex-1">
+          <h2 className="text-[17px] font-extrabold leading-snug tracking-tight">
+            <RichText text={section.heading} query={query} />
+          </h2>
+          <div className="mt-1.5">
+            <TimestampChip seconds={section.startTime} videoId={videoId} onSeek={onSeek} />
+          </div>
+        </div>
+      </div>
+
+      <PointList points={section.points} query={query} />
+
+      {section.subsections?.map((sub, i) => (
+        <div key={i} className="mt-4 rounded-2xl bg-surface2/50 p-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <h3 className="text-[14px] font-bold">
+              <RichText text={sub.heading} query={query} />
+            </h3>
+            {typeof sub.startTime === 'number' ? (
+              <TimestampChip seconds={sub.startTime} videoId={videoId} onSeek={onSeek} subtle />
+            ) : null}
+          </div>
+          <PointList points={sub.points} query={query} />
+        </div>
+      ))}
+
+      {section.definitions?.length ? <Definitions items={section.definitions} query={query} /> : null}
+      {section.formulas?.length ? <Formulas items={section.formulas} query={query} /> : null}
+      {section.tables?.map((table, i) => <NotesTableBlock key={i} table={table} query={query} />)}
+      {section.yaadRakho?.length ? <YaadRakho items={section.yaadRakho} query={query} /> : null}
+      {section.examTip ? <ExamTip text={section.examTip} query={query} /> : null}
+    </section>
+  )
+}
+
+function matches(value: unknown, q: string): boolean {
+  return JSON.stringify(value ?? '').toLocaleLowerCase().includes(q)
+}
+
+export function NotesView({
+  notes,
+  query = '',
+  onSeek,
+  showOverview = true,
+  showSummary = true
+}: {
+  notes: NotesData
+  query?: string
+  onSeek?: (sec: number) => void
+  showOverview?: boolean
+  showSummary?: boolean
+}) {
+  const ui = usePrefs((s) => s.uiLang)
+  const q = query.trim().toLocaleLowerCase()
+  const sections = q ? notes.sections.filter((s) => matches(s, q)) : notes.sections
+  const summary = q ? notes.summary.filter((line) => line.toLocaleLowerCase().includes(q)) : notes.summary
+  const overviewMatch = !q || notes.overview.toLocaleLowerCase().includes(q)
+
+  if (q && !sections.length && !summary.length && !overviewMatch) {
+    return (
+      <div className="py-12 text-center">
+        <p className="text-sm font-medium text-muted">{t(ui, 'notes.noMatches')}</p>
+      </div>
+    )
+  }
+
+  return (
+    <div className="note-prose">
+      {showOverview && (!q || overviewMatch) ? (
+        <div className="rounded-2xl border border-line bg-surface p-4">
+          <div className="mb-1.5 flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-accent">
+            <BookOpen className="h-3.5 w-3.5" /> {t(ui, 'notes.overview')}
+          </div>
+          <p className="text-[14px] leading-[1.75] text-ink/90">
+            <RichText text={notes.overview} query={q} />
+          </p>
+        </div>
+      ) : null}
+
+      <div className="divide-y divide-line/70">
+        {sections.map((section) => {
+          const index = notes.sections.indexOf(section)
+          return (
+            <SectionBlock
+              key={`${section.heading}-${index}`}
+              section={section}
+              index={index}
+              videoId={notes.videoId}
+              query={q}
+              onSeek={onSeek}
+            />
+          )
+        })}
+      </div>
+
+      {showSummary && summary.length ? (
+        <div className="mt-2 rounded-2xl border border-accent/20 bg-gradient-to-b from-accent-soft/70 to-surface p-4">
+          <div className="mb-2.5 flex items-center gap-1.5 text-[12px] font-extrabold uppercase tracking-wider text-accent">
+            <Sparkles className="h-4 w-4" /> {t(ui, 'notes.quickRevision')}
+          </div>
+          <ol className="space-y-1.5">
+            {summary.map((line, i) => (
+              <li key={i} className="flex gap-2 text-[13.5px] leading-[1.7]">
+                <span className="mt-[2px] grid h-4 w-4 shrink-0 place-items-center rounded bg-accent/12 text-[9.5px] font-bold text-accent">
+                  {i + 1}
+                </span>
+                <span>
+                  <RichText text={line} query={q} />
+                </span>
+              </li>
+            ))}
+          </ol>
+        </div>
+      ) : null}
+    </div>
+  )
+}
+
+/* --------------------------- misc helpers --------------------------- */
+
+export function useLocalSearch(initial = '') {
+  const [query, setQuery] = useState(initial)
+  return { query, setQuery, active: query.trim().length > 0 }
+}

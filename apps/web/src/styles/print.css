@@ -1,0 +1,76 @@
+@page {
+  size: A4;
+  margin: 12mm 10mm 16mm;
+  @bottom-center {
+    content: "NoteTube AI  ·  " counter(page) " / " counter(pages);
+    font-family: "Inter Variable", "Noto Sans Devanagari Variable", sans-serif;
+    font-size: 8pt;
+    color: #9a9aad;
+  }
+}
+
+@media print {
+  html,
+  body {
+    background: #fff !important;
+    color: #15151c !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  body {
+    font-size: 11pt;
+  }
+
+  .print-toolbar,
+  .toaster,
+  nav {
+    display: none !important;
+  }
+
+  .print-root {
+    background: #fff !important;
+  }
+
+  .print-doc {
+    margin: 0 !important;
+    width: 100% !important;
+    max-width: none !important;
+    box-shadow: none !important;
+    border: 0 !important;
+  }
+
+  .print-cover {
+    break-after: page;
+    padding: 0 0 8mm !important;
+  }
+
+  .print-notes {
+    padding: 0 !important;
+    border: 0 !important;
+  }
+
+  .print-mcqs {
+    break-before: page;
+    padding: 0 !important;
+    border: 0 !important;
+  }
+
+  .print-section,
+  .print-mcq {
+    break-inside: avoid;
+  }
+
+  .print-cover img {
+    max-width: 62mm;
+  }
+
+  a {
+    color: inherit !important;
+    text-decoration: none !important;
+  }
+
+  .print-doc footer {
+    padding: 4mm 0 0 !important;
+  }
+}

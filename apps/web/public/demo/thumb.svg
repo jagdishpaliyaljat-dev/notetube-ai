@@ -1,0 +1,119 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1c1440"/>
+      <stop offset=".55" stop-color="#2b1b63"/>
+      <stop offset="1" stop-color="#0e2b2a"/>
+    </linearGradient>
+    <linearGradient id="sun" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffe9a8"/>
+      <stop offset="1" stop-color="#ffb84d"/>
+    </linearGradient>
+    <linearGradient id="leaf" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#7ef2b0"/>
+      <stop offset="1" stop-color="#18a86a"/>
+    </linearGradient>
+    <linearGradient id="purple" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#a78bfa"/>
+      <stop offset="1" stop-color="#7c6bff"/>
+    </linearGradient>
+    <filter id="glow" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="22" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <filter id="soft" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="10"/>
+    </filter>
+  </defs>
+
+  <rect width="1280" height="720" fill="url(#sky)"/>
+
+  <!-- ambient blobs -->
+  <circle cx="1080" cy="130" r="200" fill="#7c6bff" opacity=".16" filter="url(#soft)"/>
+  <circle cx="260" cy="600" r="230" fill="#18a86a" opacity=".14" filter="url(#soft)"/>
+  <circle cx="1180" cy="600" r="170" fill="#ffb84d" opacity=".1" filter="url(#soft)"/>
+
+  <!-- grid dots -->
+  <g fill="#ffffff" opacity=".08">
+    <circle cx="90" cy="90" r="3"/><circle cx="150" cy="90" r="3"/><circle cx="210" cy="90" r="3"/><circle cx="270" cy="90" r="3"/>
+    <circle cx="90" cy="150" r="3"/><circle cx="150" cy="150" r="3"/><circle cx="210" cy="150" r="3"/><circle cx="270" cy="150" r="3"/>
+    <circle cx="90" cy="210" r="3"/><circle cx="150" cy="210" r="3"/><circle cx="210" cy="210" r="3"/><circle cx="270" cy="210" r="3"/>
+  </g>
+
+  <!-- sun -->
+  <circle cx="1030" cy="180" r="86" fill="url(#sun)" filter="url(#glow)"/>
+  <g stroke="#ffd166" stroke-width="6" stroke-linecap="round" opacity=".85">
+    <path d="M1030 62v-16"/><path d="M1030 314v-16"/>
+    <path d="M912 180h-16"/><path d="M1164 180h-16"/>
+    <path d="M948 98l-11-11"/><path d="M1123 273l-11-11"/>
+    <path d="M948 262l-11 11"/><path d="M1123 87l-11 11"/>
+  </g>
+
+  <!-- light beams to leaf -->
+  <g stroke="#ffd166" stroke-width="14" stroke-linecap="round" opacity=".38">
+    <path d="M962 240 780 392"/>
+    <path d="M1006 268 842 424"/>
+    <path d="M918 230 726 366"/>
+  </g>
+
+  <!-- leaf -->
+  <g transform="translate(690 360)">
+    <path d="M0 0c118-148 300-150 372-118C350 108 190 214 22 168 6 160 0 148 0 0Z" fill="url(#leaf)"/>
+    <path d="M18 42C128-32 258-52 348-88" stroke="#0b5f42" stroke-width="10" stroke-linecap="round" fill="none" opacity=".55"/>
+    <g stroke="#0b5f42" stroke-width="6" stroke-linecap="round" fill="none" opacity=".45">
+      <path d="M96 4c22 26 40 50 52 76"/>
+      <path d="M176-18c20 26 34 48 44 74"/>
+      <path d="M252-40c16 24 28 44 36 66"/>
+      <path d="M104 8c-20 22-38 44-50 68"/>
+      <path d="M182-14c-20 24-38 48-50 74"/>
+    </g>
+  </g>
+
+  <!-- bubbles -->
+  <g fill="#7ef2b0" opacity=".9">
+    <circle cx="1108" cy="420" r="18" filter="url(#glow)"/>
+    <circle cx="1156" cy="470" r="10"/>
+    <circle cx="1074" cy="490" r="7"/>
+  </g>
+  <g fill="#a78bfa">
+    <circle cx="640" cy="180" r="9"/>
+    <circle cx="612" cy="132" r="5"/>
+    <circle cx="664" cy="118" r="4"/>
+  </g>
+
+  <!-- equation chips -->
+  <g transform="translate(690 570)">
+    <rect width="180" height="52" rx="26" fill="#ffffff" opacity=".1"/>
+    <text x="90" y="34" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="24" font-weight="700" fill="#ffffff">6CO₂ + 6H₂O</text>
+  </g>
+  <g transform="translate(890 570)">
+    <rect width="230" height="52" rx="26" fill="#7ef2b0" opacity=".16"/>
+    <text x="115" y="34" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="24" font-weight="700" fill="#7ef2b0">→ C₆H₁₂O₆ + 6O₂</text>
+  </g>
+
+  <!-- branding -->
+  <g transform="translate(84 92)">
+    <rect width="56" height="56" rx="14" fill="#7c6bff"/>
+    <path d="M23 15v26l17-13-17-13Z" fill="#fff" transform="translate(0 0)"/>
+    <text x="74" y="26" font-family="Inter, Arial, sans-serif" font-size="20" font-weight="800" letter-spacing="3" fill="#a78bfa">NOTETUBE AI</text>
+  </g>
+
+  <text x="84" y="286" font-family="Inter, Arial, sans-serif" font-size="34" font-weight="700" fill="#a78bfa" letter-spacing="6">CLASS 10 · BIOLOGY</text>
+  <text x="82" y="370" font-family="Inter, Arial, sans-serif" font-size="92" font-weight="900" fill="#ffffff" letter-spacing="-2">PHOTO</text>
+  <text x="82" y="462" font-family="Inter, Arial, sans-serif" font-size="92" font-weight="900" fill="#7ef2b0" letter-spacing="-2">SYNTHESIS</text>
+
+  <g transform="translate(84 520)">
+    <rect width="420" height="64" rx="32" fill="#ffffff" opacity=".1"/>
+    <circle cx="32" cy="32" r="14" fill="#ffb84d"/>
+    <text x="60" y="40" font-family="Inter, Arial, sans-serif" font-size="22" font-weight="700" fill="#ffe9a8">Full chapter · notes + MCQs</text>
+  </g>
+
+  <!-- play -->
+  <g transform="translate(1090 520)">
+    <circle cx="52" cy="52" r="52" fill="#ffffff" opacity=".12"/>
+    <circle cx="52" cy="52" r="40" fill="#ffffff"/>
+    <path d="M43 34v36l30-18-30-18Z" fill="#2b1b63"/>
+  </g>
+
+  <rect x="0" y="704" width="1280" height="16" fill="url(#purple)"/>
+</svg>

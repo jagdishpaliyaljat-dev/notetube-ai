@@ -1,0 +1,28 @@
+# dependencies
+node_modules/
+.pnpm-store/
+
+# builds
+dist/
+apps/web/dist/
+*.tsbuildinfo
+
+# env / secrets
+.env
+.env.*
+!.env.example
+supabase/.env
+supabase/.env.local
+
+# supabase local state
+supabase/.temp/
+supabase/.branches/
+supabase/functions/node_modules/
+
+# tooling / OS
+.DS_Store
+Thumbs.db
+.vite/
+coverage/
+*.log
+deno.lock

@@ -1,0 +1,14 @@
+{
+  "name": "notetube-ai",
+  "private": true,
+  "version": "1.0.0",
+  "packageManager": "pnpm@12.22.0",
+  "scripts": {
+    "dev": "pnpm --filter @notetube/web dev",
+    "build": "pnpm --filter @notetube/web build",
+    "preview": "pnpm --filter @notetube/web preview",
+    "test": "pnpm --filter @notetube/web test",
+    "typecheck": "pnpm --filter @notetube/web typecheck"
+  },
+  "workspaces": ["apps/web"]
+}
