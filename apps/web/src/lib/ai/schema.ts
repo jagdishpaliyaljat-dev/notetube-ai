@@ -5,6 +5,7 @@ import type {
   Definition,
   Formula,
   Mcq,
+  McqCountPref,
   NoteTable,
   NotesData,
   NotesLang,
@@ -58,7 +59,7 @@ export function normalizeSections(
 
     const questions: VideoQuestion[] = []
     if (Array.isArray(s.questions)) {
-      for (const rawQuestion of s.questions.slice(0, 6)) {
+      for (const rawQuestion of s.questions.slice(0, 15)) {
         const q = rawQuestion as Json
         const question = clean(q?.question).slice(0, 500)
         const answer = clean(q?.answer).slice(0, 800)
@@ -217,7 +218,8 @@ export function normalizeOverviewSummary(
   return { overview, summary: lines.slice(0, 15) }
 }
 
-export function normalizeMcqs(raw: unknown, opts: { count: number; durationSec: number }): Mcq[] {
+export function normalizeMcqs(raw: unknown, opts: { count: McqCountPref; durationSec: number }): Mcq[] {
+  const maxCount = opts.count === 'auto' ? 200 : Math.max(1, Math.min(200, Math.round(opts.count)))
   const obj = (raw ?? {}) as Json
   const list = Array.isArray(raw) ? raw : Array.isArray(obj.mcqs) ? obj.mcqs : []
   const out: Mcq[] = []
@@ -256,7 +258,7 @@ export function normalizeMcqs(raw: unknown, opts: { count: number; durationSec: 
     const mcq: Mcq = { question, options, correctIndex, explanation, timestamp }
     if (difficulty) mcq.difficulty = difficulty
     out.push(mcq)
-    if (out.length >= opts.count) break
+    if (out.length >= maxCount) break
   }
 
   return out
@@ -313,7 +315,7 @@ export function normalizeGeneratedNotes(
     durationSec: number
     language: NotesLang
     style: NotesStyle
-    mcqCount: number
+    mcqCount: McqCountPref
   }
 ): NotesData {
   const obj = (raw ?? {}) as Json

@@ -131,10 +131,12 @@ export interface VideoMeta {
 export type JobStage = 'transcript' | 'notes' | 'summary' | 'mcqs' | 'pdf' | 'done'
 export type JobStatus = 'queued' | 'running' | 'done' | 'error' | 'cancelled'
 
+export type McqCountPref = number | 'auto'
+
 export interface GenerateOptions {
   language: NotesLang
   style: NotesStyle
-  mcqCount: 10 | 20 | 30
+  mcqCount: McqCountPref
 }
 
 export interface Job {

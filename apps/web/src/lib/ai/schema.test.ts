@@ -72,6 +72,20 @@ describe('normalizeMcqs', () => {
     )
     expect(mcq.timestamp).toBe(600)
   })
+
+  it('supports auto mode and custom limits above 30', () => {
+    const raw = {
+      mcqs: Array.from({ length: 45 }, (_, i) => ({
+        question: `Sample exam question number ${i + 1} from video?`,
+        options: ['Option A', 'Option B', 'Option C', 'Option D'],
+        correctIndex: i % 4,
+        explanation: 'This is a clear two-line explanation grounded in the lecture.',
+        timestamp: i * 10
+      }))
+    }
+    expect(normalizeMcqs(raw, { count: 'auto', durationSec: 1200 })).toHaveLength(45)
+    expect(normalizeMcqs(raw, { count: 40, durationSec: 1200 })).toHaveLength(40)
+  })
 })
 
 describe('normalizeGeneratedNotes', () => {

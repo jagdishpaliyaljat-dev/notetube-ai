@@ -1,4 +1,4 @@
-import type { Mcq, NotesData, NotesLang, NotesStyle, Section } from '@/lib/types'
+import type { Mcq, McqCountPref, NotesData, NotesLang, NotesStyle, Section } from '@/lib/types'
 
 export const DEMO_VIDEO = {
   videoId: 'sQK3Yr4Sc_k',
@@ -825,7 +825,7 @@ const hinglish: DemoContent = {
 
 const byLang: Record<NotesLang, DemoContent> = { en, hi, hinglish }
 
-export function demoNotes(lang: NotesLang, style: NotesStyle, mcqCount: number): NotesData {
+export function demoNotes(lang: NotesLang, style: NotesStyle, mcqCount: McqCountPref): NotesData {
   const content = byLang[lang] ?? en
   const sections =
     style === 'short'
@@ -848,7 +848,7 @@ export function demoNotes(lang: NotesLang, style: NotesStyle, mcqCount: number):
     overview: content.overview,
     sections,
     summary: content.summary,
-    mcqs: content.mcqs.slice(0, Math.min(mcqCount, content.mcqs.length)),
+    mcqs: mcqCount === 'auto' ? content.mcqs : content.mcqs.slice(0, Math.min(mcqCount, content.mcqs.length)),
     transcriptSource: 'mock',
     createdAt: new Date().toISOString()
   }

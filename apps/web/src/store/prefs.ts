@@ -1,18 +1,18 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
-import type { NotesLang, NotesStyle, ThemePref, UiLang } from '@/lib/types'
+import type { McqCountPref, NotesLang, NotesStyle, ThemePref, UiLang } from '@/lib/types'
 
 interface PrefsState {
   uiLang: UiLang
   notesLang: NotesLang
   style: NotesStyle
-  mcqCount: 10 | 20 | 30
+  mcqCount: McqCountPref
   theme: ThemePref
   timer: boolean
   setUiLang: (v: UiLang) => void
   setNotesLang: (v: NotesLang) => void
   setStyle: (v: NotesStyle) => void
-  setMcqCount: (v: 10 | 20 | 30) => void
+  setMcqCount: (v: McqCountPref) => void
   setTheme: (v: ThemePref) => void
   setTimer: (v: boolean) => void
 }

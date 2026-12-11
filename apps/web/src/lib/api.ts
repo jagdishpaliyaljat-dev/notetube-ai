@@ -176,7 +176,9 @@ async function findCached(videoId: string, options: GenerateOptions): Promise<No
       note.videoId === videoId &&
       note.data.language === options.language &&
       note.data.style === options.style &&
-      note.data.mcqs.length >= options.mcqCount
+      (options.mcqCount === 'auto'
+        ? note.id.endsWith('_auto')
+        : note.data.mcqs.length >= options.mcqCount)
   )
 }
 

@@ -1,10 +1,10 @@
 import { useMemo, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import { BookOpen, ChevronRight, Library, Search, Trash2, X } from 'lucide-react'
 import { api } from '@/lib/api'
 import { errorText } from '@/lib/errors'
-import { notesLanguageLabel, relativeDate } from '@/lib/format'
+import { formatDuration, notesLanguageLabel, relativeDate } from '@/lib/format'
 import { t } from '@/lib/i18n'
 import type { NotesLang } from '@/lib/types'
 import { usePrefs } from '@/store/prefs'
@@ -21,7 +21,6 @@ type LangFilter = 'all' | NotesLang
 
 export function LibraryScreen() {
   const ui = usePrefs((s) => s.uiLang)
-  const navigate = useNavigate()
   const qc = useQueryClient()
   const [query, setQuery] = useState('')
   const [lang, setLang] = useState<LangFilter>('all')
@@ -79,46 +78,69 @@ export function LibraryScreen() {
         }
       />
       <Screen className="pb-nav">
-        <div className="animate-fade-up">
-          <h1 className="text-[26px] font-black tracking-tight">{t(ui, 'library.title')}</h1>
-          <p className="mt-1 text-[12.5px] leading-relaxed text-muted">{t(ui, 'library.subtitle')}</p>
-        </div>
+        {/* Minimal editorial header */}
+        <section className="animate-fade-up pt-1">
+          <div className="flex items-baseline justify-between gap-3">
+            <h1 className="text-[28px] font-black tracking-[-0.03em]">{t(ui, 'library.title')}</h1>
+            <span className="rounded-full border border-line/80 bg-surface px-2.5 py-0.5 text-[11px] font-bold tabular-nums text-muted">
+              {t(ui, 'library.items', { n: filtered.length })}
+            </span>
+          </div>
+          <p className="mt-1 text-[13px] leading-relaxed text-muted">{t(ui, 'library.subtitle')}</p>
+        </section>
 
+        {/* Search bar */}
         <div className="relative mt-4">
           <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
           <input
-            className="field bg-surface pl-10 pr-10 text-[14px]"
+            className="field h-11 rounded-2xl border-line/90 bg-surface pl-10 pr-10 text-[13.5px] shadow-xs"
             placeholder={t(ui, 'library.searchPlaceholder')}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             aria-label={t(ui, 'library.searchPlaceholder')}
           />
           {query ? (
-            <button className="absolute right-2 top-1/2 grid h-8 w-8 -translate-y-1/2 place-items-center rounded-lg text-muted" onClick={() => setQuery('')} aria-label={t(ui, 'common.clear')}>
-              <X className="h-4 w-4" />
+            <button
+              className="absolute right-2 top-1/2 grid h-7 w-7 -translate-y-1/2 place-items-center rounded-lg text-muted transition-colors hover:bg-surface2 hover:text-ink"
+              onClick={() => setQuery('')}
+              aria-label={t(ui, 'common.clear')}
+            >
+              <X className="h-3.5 w-3.5" />
             </button>
           ) : null}
         </div>
 
-        <div className="no-scrollbar -mx-4 mt-3 flex gap-1.5 overflow-x-auto px-4 pb-1" role="group" aria-label={t(ui, 'library.filterLang')}>
-          {filters.map((f) => (
-            <button key={f.value} className="chip h-8 shrink-0 text-[11.5px]" data-active={lang === f.value} onClick={() => setLang(f.value)} aria-pressed={lang === f.value}>
-              {f.label}
-            </button>
-          ))}
-          <span className="ml-auto flex shrink-0 items-center px-1 text-[10.5px] font-semibold text-muted">
-            {t(ui, 'library.items', { n: filtered.length })}
-          </span>
+        {/* Language filter pills */}
+        <div className="no-scrollbar -mx-4 mt-3 flex items-center gap-1.5 overflow-x-auto px-4 pb-1" role="group" aria-label={t(ui, 'library.filterLang')}>
+          {filters.map((f) => {
+            const active = lang === f.value
+            return (
+              <button
+                key={f.value}
+                className={`h-8 shrink-0 rounded-full border px-3.5 text-[11.5px] font-bold transition-all ${
+                  active
+                    ? 'border-accent bg-accent text-accent-ink shadow-xs'
+                    : 'border-line/80 bg-surface/80 text-muted hover:border-line hover:text-ink'
+                }`}
+                data-active={active}
+                onClick={() => setLang(f.value)}
+                aria-pressed={active}
+              >
+                {f.label}
+              </button>
+            )
+          })}
         </div>
 
+        {/* Content */}
         {notesQuery.isLoading ? (
-          <div className="mt-4 space-y-2">
+          <div className="mt-4 space-y-2.5">
             {[0, 1, 2].map((i) => (
-              <div key={i} className="skeleton h-[92px] rounded-2xl" />
+              <div key={i} className="skeleton h-[92px] rounded-[20px]" />
             ))}
           </div>
         ) : notesQuery.isError ? (
-          <div className="card mt-4 p-5 text-center">
+          <div className="mt-4 rounded-[22px] border border-line bg-surface p-5 text-center">
             <p className="text-[13px] font-semibold text-bad">{errorText(ui, notesQuery.error)}</p>
             <button className="btn btn-primary mt-3 w-full" onClick={() => void notesQuery.refetch()}>
               {t(ui, 'common.tryAgain')}
@@ -155,25 +177,44 @@ export function LibraryScreen() {
             />
           )
         ) : (
-          <div className="mt-4 space-y-2">
+          <div className="mt-4 space-y-2.5">
             {filtered.map((note) => {
               const pending = pendingDelete === note.id
               return (
-                <div key={note.id} className="card flex items-stretch gap-2.5 p-2.5">
-                  <Link to={`/notes/${note.id}`} className="flex min-w-0 flex-1 items-center gap-2.5" aria-label={t(ui, 'a11y.openNotes', { title: note.data.title })}>
-                    <Thumb src={note.data.thumbnail} alt="" className="h-[72px] w-[116px]" rounded="rounded-xl" showPlay={false} />
-                    <div className="min-w-0 flex-1 py-0.5">
-                      <p className="line-clamp-2 text-[13px] font-bold leading-snug">{note.data.title}</p>
-                      <p className="mt-1 flex flex-wrap items-center gap-1 text-[10px] font-semibold text-muted">
-                        <span className="rounded bg-accent-soft px-1.5 py-0.5 text-accent">{notesLanguageLabel(note.data.language, ui)}</span>
-                        <span className="rounded bg-surface2 px-1.5 py-0.5">{note.data.mcqs.length} MCQ</span>
-                        <span>{relativeDate(note.createdAt, ui)}</span>
-                      </p>
+                <div
+                  key={note.id}
+                  className="group flex items-stretch gap-2 rounded-[20px] border border-line/80 bg-surface/90 p-2.5 transition-all hover:border-accent/35"
+                >
+                  <Link
+                    to={`/notes/${note.id}`}
+                    className="flex min-w-0 flex-1 items-center gap-3"
+                    aria-label={t(ui, 'a11y.openNotes', { title: note.data.title })}
+                  >
+                    <div className="relative shrink-0">
+                      <Thumb src={note.data.thumbnail} alt="" className="h-[70px] w-[112px]" rounded="rounded-xl" showPlay={false} />
+                      {note.data.durationSec > 0 ? (
+                        <span className="absolute bottom-1 right-1 rounded-md bg-black/75 px-1.5 py-0.5 text-[9px] font-bold tabular-nums text-white backdrop-blur-xs">
+                          {formatDuration(note.data.durationSec, ui)}
+                        </span>
+                      ) : null}
                     </div>
-                    <ChevronRight className="hidden h-4 w-4 shrink-0 text-muted sm:block" />
+                    <div className="min-w-0 flex-1 py-0.5">
+                      <p className="line-clamp-2 text-[13.5px] font-bold leading-snug tracking-[-0.01em]">{note.data.title}</p>
+                      {note.data.channel ? (
+                        <p className="mt-0.5 truncate text-[10.5px] font-medium text-muted">{note.data.channel}</p>
+                      ) : null}
+                      <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[10px] font-semibold text-muted">
+                        <span className="rounded-md bg-accent-soft px-1.5 py-0.5 text-accent">
+                          {notesLanguageLabel(note.data.language, ui)}
+                        </span>
+                        <span className="rounded-md bg-surface2 px-1.5 py-0.5 text-ink/80">{note.data.mcqs.length} MCQ</span>
+                        <span>{relativeDate(note.createdAt, ui)}</span>
+                      </div>
+                    </div>
+                    <ChevronRight className="hidden h-4 w-4 shrink-0 text-muted/70 transition-transform group-hover:translate-x-0.5 group-hover:text-accent sm:block" />
                   </Link>
                   <button
-                    className="grid w-9 shrink-0 place-items-center self-center rounded-lg text-muted transition-colors hover:bg-bad-soft hover:text-bad"
+                    className="grid w-9 shrink-0 place-items-center self-center rounded-xl text-muted/70 transition-colors hover:bg-bad-soft hover:text-bad"
                     onClick={() => setPendingDelete(note.id)}
                     aria-label={`${t(ui, 'common.delete')} — ${note.data.title}`}
                   >
@@ -190,7 +231,7 @@ export function LibraryScreen() {
           </div>
         )}
 
-        <p className="mt-6 text-center text-[10.5px] text-muted">
+        <p className="mt-7 text-center text-[10.5px] font-medium text-muted">
           {t(ui, 'common.notes')} · {all.length}
         </p>
       </Screen>

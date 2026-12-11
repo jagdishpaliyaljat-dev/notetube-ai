@@ -66,6 +66,12 @@ export function HomeScreen() {
 
   const [input, setInput] = useState('')
   const [touched, setTouched] = useState(false)
+  const [customOpen, setCustomOpen] = useState(
+    () => typeof mcqCount === 'number' && ![10, 20, 30, 50].includes(mcqCount)
+  )
+  const [customDraft, setCustomDraft] = useState(
+    () => (typeof mcqCount === 'number' ? String(mcqCount) : '40')
+  )
   const navigate = useNavigate()
   const qc = useQueryClient()
 
@@ -326,29 +332,104 @@ export function HomeScreen() {
               })}
             </div>
 
-            <div className="flex items-center justify-between gap-3 rounded-2xl border border-line/80 bg-surface2/30 px-3 py-2">
-              <span className="text-[11.5px] font-bold text-muted">{t(ui, 'home.mcqLabel')}</span>
-              <div className="flex items-center gap-1">
-                {[10, 20, 30].map((n) => {
-                  const active = mcqCount === n
-                  return (
-                    <button
-                      key={n}
-                      type="button"
-                      onClick={() => setMcqCount(n as 10 | 20 | 30)}
-                      data-active={active}
-                      className={`rounded-xl px-2.5 py-1 text-[12px] font-bold transition-all ${
-                        active
-                          ? 'bg-accent text-accent-ink shadow-sm'
-                          : 'text-muted hover:text-ink'
-                      }`}
-                      aria-pressed={active}
-                    >
-                      {n}
-                    </button>
-                  )
-                })}
+            <div className="rounded-2xl border border-line/80 bg-surface2/30 px-3 py-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-[11.5px] font-bold text-muted">{t(ui, 'home.mcqLabel')}</span>
+                <div className="flex flex-wrap items-center gap-1">
+                  {[10, 20, 30, 50].map((n) => {
+                    const active = !customOpen && mcqCount === n
+                    return (
+                      <button
+                        key={n}
+                        type="button"
+                        onClick={() => {
+                          setCustomOpen(false)
+                          setMcqCount(n)
+                        }}
+                        data-active={active}
+                        className={`rounded-xl px-2.5 py-1 text-[12px] font-bold transition-all ${
+                          active
+                            ? 'bg-accent text-accent-ink shadow-sm'
+                            : 'text-muted hover:text-ink'
+                        }`}
+                        aria-pressed={active}
+                      >
+                        {n}
+                      </button>
+                    )
+                  })}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCustomOpen(false)
+                      setMcqCount('auto')
+                    }}
+                    data-active={!customOpen && mcqCount === 'auto'}
+                    className={`inline-flex items-center gap-1 rounded-xl px-2.5 py-1 text-[12px] font-bold transition-all ${
+                      !customOpen && mcqCount === 'auto'
+                        ? 'bg-accent text-accent-ink shadow-sm'
+                        : 'text-muted hover:text-ink'
+                    }`}
+                    aria-pressed={!customOpen && mcqCount === 'auto'}
+                  >
+                    <Sparkles className="h-3 w-3" />
+                    {ui === 'hi' ? 'ऑटो' : 'Auto'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCustomOpen(true)
+                      const num = Math.max(5, Math.min(200, Number(customDraft) || 40))
+                      setCustomDraft(String(num))
+                      setMcqCount(num)
+                    }}
+                    data-active={customOpen}
+                    className={`rounded-xl px-2.5 py-1 text-[12px] font-bold transition-all ${
+                      customOpen
+                        ? 'bg-accent text-accent-ink shadow-sm'
+                        : 'text-muted hover:text-ink'
+                    }`}
+                    aria-pressed={customOpen}
+                  >
+                    {ui === 'hi' ? 'कस्टम' : 'Custom'}
+                  </button>
+                </div>
               </div>
+
+              {customOpen ? (
+                <div className="mt-2.5 flex items-center justify-between gap-2 border-t border-line/60 pt-2">
+                  <span className="text-[11px] font-medium text-muted">
+                    {ui === 'hi' ? 'कस्टम संख्या (5–200):' : 'Custom limit (5–200):'}
+                  </span>
+                  <input
+                    type="number"
+                    min={5}
+                    max={200}
+                    step={5}
+                    value={customDraft}
+                    onChange={(e) => {
+                      setCustomDraft(e.target.value)
+                      const n = Number(e.target.value)
+                      if (Number.isFinite(n) && n >= 1) {
+                        setMcqCount(Math.max(1, Math.min(200, Math.round(n))))
+                      }
+                    }}
+                    onBlur={() => {
+                      const n = Math.max(5, Math.min(200, Math.round(Number(customDraft) || 40)))
+                      setCustomDraft(String(n))
+                      setMcqCount(n)
+                    }}
+                    className="field h-8 w-20 rounded-xl px-2 text-center text-[12.5px] font-bold tabular-nums"
+                    aria-label={ui === 'hi' ? 'कस्टम MCQ संख्या' : 'Custom MCQ limit'}
+                  />
+                </div>
+              ) : mcqCount === 'auto' ? (
+                <p className="mt-1.5 text-[10.5px] font-medium text-accent">
+                  {ui === 'hi'
+                    ? 'AI वीडियो के हिसाब से अधिकतम संभव प्रश्न बनाएगा (Q&A वीडियो के सभी प्रश्न शामिल)'
+                    : 'AI generates max possible MCQs from the video (includes all Q&As in question videos)'}
+                </p>
+              ) : null}
             </div>
           </div>
 
@@ -370,7 +451,12 @@ export function HomeScreen() {
 
           <p className="mt-2 text-center text-[10.5px] font-medium text-muted">
             {meta?.durationSec ? `${formatDuration(meta.durationSec, ui)} · ` : ''}
-            {mcqCount} {t(ui, 'home.mcqUnit')} · {notesLanguageLabel(notesLang, ui)}
+            {mcqCount === 'auto'
+              ? ui === 'hi'
+                ? 'Auto (अधिकतम MCQ)'
+                : 'Auto (Max MCQs)'
+              : `${mcqCount} ${t(ui, 'home.mcqUnit')}`}{' '}
+            · {notesLanguageLabel(notesLang, ui)}
           </p>
         </section>
 

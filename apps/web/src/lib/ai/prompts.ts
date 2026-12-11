@@ -4,7 +4,7 @@
  * is no transcript step and no server in the middle.
  */
 
-import type { NotesLang, NotesStyle } from '@/lib/types'
+import type { McqCountPref, NotesLang, NotesStyle } from '@/lib/types'
 
 export function languageName(language: NotesLang): string {
   if (language === 'hi') return 'Hindi (Devanagari script)'
@@ -49,17 +49,21 @@ Non-negotiable rules:
 9. Tables only for real comparisons/lists in the video (e.g. processes vs products). Never force a table.
 10. Output valid JSON only, matching the requested shape. No markdown, no comments.
 11. Mirror the video's teaching format. If the video asks questions, solves doubts, or works through problems/numericals, store those as "questions" with the answer the video gives. If the video is pure theory, leave "questions" empty and put the concepts in "points".
-12. Never invent a question or an answer. A question must actually be asked or solved in the video, and its answer must use only the video's facts, steps and numbers.`
+12. Never invent a question or an answer. A question must actually be asked or solved in the video, and its answer must use only the video's facts, steps and numbers.
+13. QUESTION-HEAVY / PYQ / PRACTICE VIDEOS: If the video is primarily a question-and-answer, PYQ, quiz, or MCQ practice session, extract EVERY distinct question taught or solved in the video and include ALL of them as structured MCQs in the "mcqs" array (preserving the video's exact question, answer, and timestamp; if the video gives an open question without 4 options, write 3 plausible distractors from the same topic), in addition to storing Q&A pairs in section "questions".`
 
 export function buildNotesPrompt(input: {
   language: NotesLang
   style: NotesStyle
-  mcqCount: number
+  mcqCount: McqCountPref
   videoTitle: string
   channel: string
   durationSec: number
 }): string {
-  const count = input.mcqCount
+  const countInstruction =
+    input.mcqCount === 'auto'
+      ? 'Create as many high-quality, non-duplicate MCQs as the video content genuinely supports (typically 15-80+ across the full video; if the video is a question/PYQ session, convert ALL distinct questions from the video into MCQs). Do NOT stop early if more testable facts or questions exist.'
+      : `Create up to ${input.mcqCount} MCQs (aim for ${input.mcqCount} if the video has enough distinct testable facts or questions; never pad with duplicates or invented facts).`
   return `Watch this YouTube lecture end to end and create complete study notes.
 
 VIDEO: ${input.videoTitle || 'Untitled'}${input.channel ? ` — ${input.channel}` : ''}
@@ -105,7 +109,7 @@ Rules for this response:
 - points must not repeat across sections. Omit empty arrays/fields instead of writing filler.
 - questions: 1-4 pairs only when the video actually asks or solves them in that section. If the video is mostly Q&A, questions may carry the section and points can be few.
 - summary must contain 10 to 15 lines. Each line = one complete exam-ready fact (max ~22 words).
-- Create exactly ${count} MCQs. Exactly 4 options, exactly ONE correct answer, shuffled positions.
+- ${countInstruction} Exactly 4 options, exactly ONE correct answer, shuffled positions.
 - Explanation: exactly 2 short lines/sentences, max ~35 words. State the reason, not just "option A is correct".
 - Mixed difficulty, balanced: roughly 30% easy, 50% medium, 20% hard.
 - No duplicates, no near-duplicates, no "all of the above", no trick wording. Every question must be answerable from this video alone.

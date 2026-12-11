@@ -136,24 +136,24 @@ export function ProfileScreen() {
     <>
       <Header right={<ThemeButton />} />
       <Screen className="pb-nav">
-        <h1 className="text-[26px] font-black tracking-tight">{t(ui, 'profile.title')}</h1>
-
-        <section className="card mt-3 flex items-center gap-3 p-4">
-          <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-good-soft text-good">
-            <HardDrive className="h-5 w-5" />
-          </span>
-          <div className="min-w-0 flex-1">
-            <p className="text-[14px] font-extrabold">{ui === 'hi' ? 'इसी फोन में सेव' : 'Saved on this phone'}</p>
-            <p className="mt-0.5 text-[11px] leading-snug text-muted">
-              {ui === 'hi'
-                ? 'कोई अकाउंट नहीं, कोई क्लाउड नहीं। ऐप हटाने पर डेटा भी मिट जाएगा।'
-                : 'No account, no cloud. Uninstalling the app also removes your data.'}
-            </p>
+        {/* Minimal header + local-first status pill */}
+        <section className="animate-fade-up pt-1">
+          <div className="flex items-center justify-between gap-3">
+            <h1 className="text-[28px] font-black tracking-[-0.03em]">{t(ui, 'profile.title')}</h1>
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-good/25 bg-good-soft/80 px-2.5 py-1 text-[10.5px] font-bold text-good">
+              <ShieldCheck className="h-3.5 w-3.5" />
+              {ui === 'hi' ? 'इसी फोन में सेव' : 'Local-first'}
+            </span>
           </div>
-          <ShieldCheck className="h-5 w-5 shrink-0 text-good" />
+          <p className="mt-1 text-[12.5px] leading-relaxed text-muted">
+            {ui === 'hi'
+              ? 'कोई अकाउंट नहीं, कोई क्लाउड नहीं। ऐप हटाने पर डेटा भी मिट जाएगा।'
+              : 'No account, no cloud. Everything stays on this device.'}
+          </p>
         </section>
 
-        <section className="card mt-2.5 grid grid-cols-3 divide-x divide-line">
+        {/* Minimal Bento stats strip */}
+        <section className="mt-4 grid grid-cols-3 divide-x divide-line/70 rounded-[22px] border border-line/80 bg-surface shadow-[var(--shadow-card)]">
           {[
             { icon: BookOpen, value: stats?.notes ?? 0, label: t(ui, 'profile.statsNotes') },
             { icon: Target, value: stats?.attempts ?? 0, label: t(ui, 'profile.statsAttempts') },
@@ -163,33 +163,34 @@ export function ProfileScreen() {
               label: t(ui, 'profile.statsAccuracy')
             }
           ].map(({ icon: Icon, value, label }, i) => (
-            <div key={i} className="px-2 py-3 text-center">
+            <div key={i} className="px-2 py-3.5 text-center">
               <Icon className="mx-auto h-4 w-4 text-accent" />
-              <p className="mt-1 text-[18px] font-extrabold tabular-nums leading-tight">{value}</p>
-              <p className="text-[9.5px] font-bold uppercase tracking-wide text-muted">{label}</p>
+              <p className="mt-1.5 text-[20px] font-black tabular-nums leading-none tracking-tight">{value}</p>
+              <p className="mt-1 text-[9.5px] font-bold uppercase tracking-[0.08em] text-muted">{label}</p>
             </div>
           ))}
         </section>
 
-        <h2 className="mb-2 mt-5 px-1 text-[11px] font-extrabold uppercase tracking-[0.1em] text-muted">
+        {/* AI Studio Key Card */}
+        <h2 className="mb-2 mt-6 px-1 text-[11px] font-extrabold uppercase tracking-[0.12em] text-muted">
           {ui === 'hi' ? 'AI सेटिंग्स' : 'AI settings'}
         </h2>
 
-        <section className="rounded-2xl border border-accent/25 bg-gradient-to-br from-accent-soft/80 to-surface p-3.5">
-          <div className="flex items-center gap-2.5">
-            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-accent text-accent-ink">
+        <section className="rounded-[24px] border border-accent/25 bg-gradient-to-br from-accent-soft/60 via-surface to-surface p-4 shadow-[var(--shadow-card)]">
+          <div className="flex items-center gap-3">
+            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-accent text-accent-ink shadow-xs">
               <KeyRound className="h-4 w-4" />
             </span>
             <div className="min-w-0 flex-1">
-              <p className="text-[13px] font-extrabold">{ui === 'hi' ? 'आपकी Gemini API key' : 'Your Gemini API key'}</p>
-              <p className="mt-0.5 text-[10.5px] leading-snug text-muted">
+              <p className="text-[13.5px] font-extrabold">{ui === 'hi' ? 'आपकी Gemini API key' : 'Your Gemini API key'}</p>
+              <p className="mt-0.5 text-[11px] leading-snug text-muted">
                 {ui === 'hi'
                   ? 'नोट्स आपकी खुद की key से सीधे Google पर बनते हैं।'
-                  : 'Notes are generated directly with Google using your own key.'}
+                  : 'Generated directly with Google using your own key.'}
               </p>
             </div>
             <span
-              className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-1 text-[9.5px] font-extrabold uppercase tracking-wide ${
+              className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-wide ${
                 hasKey ? 'bg-good-soft text-good' : 'bg-warn-soft text-warn'
               }`}
             >
@@ -199,12 +200,12 @@ export function ProfileScreen() {
           </div>
 
           {keyOpen ? (
-            <div className="mt-3 animate-fade-up">
+            <div className="mt-3.5 animate-fade-up">
               <div className="relative">
                 <input
                   id="gemini-key"
                   type={showKey ? 'text' : 'password'}
-                  className="field pr-11 font-mono text-[12px]"
+                  className="field h-11 rounded-2xl pr-11 font-mono text-[12px]"
                   placeholder="AQ… / AIza…"
                   value={keyDraft}
                   onChange={(e) => setKeyDraft(e.target.value)}
@@ -215,23 +216,23 @@ export function ProfileScreen() {
                 />
                 <button
                   type="button"
-                  className="absolute right-1.5 top-1/2 grid h-8 w-8 -translate-y-1/2 place-items-center rounded-lg text-muted"
+                  className="absolute right-1.5 top-1/2 grid h-8 w-8 -translate-y-1/2 place-items-center rounded-xl text-muted hover:text-ink"
                   onClick={() => setShowKey(!showKey)}
                   aria-label={showKey ? 'Hide key' : 'Show key'}
                 >
                   {showKey ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                 </button>
               </div>
-              <div className="mt-2 flex gap-2">
-                <button className="btn btn-primary h-9 flex-1 text-[12px]" onClick={saveKey}>
+              <div className="mt-2.5 flex gap-2">
+                <button className="btn btn-primary h-9 flex-1 rounded-xl text-[12px]" onClick={saveKey}>
                   {t(ui, 'common.save')}
                 </button>
-                <button className="btn btn-soft h-9 flex-1 gap-1.5 text-[12px]" onClick={() => void testKey()} disabled={testing}>
+                <button className="btn btn-soft h-9 flex-1 gap-1.5 rounded-xl text-[12px]" onClick={() => void testKey()} disabled={testing}>
                   {testing ? <Spinner className="h-3.5 w-3.5" /> : <ShieldCheck className="h-3.5 w-3.5" />}
                   {ui === 'hi' ? 'जाँचें' : 'Test'}
                 </button>
                 <button
-                  className="btn btn-ghost h-9 px-3 text-[12px]"
+                  className="btn btn-ghost h-9 rounded-xl px-3 text-[12px]"
                   onClick={() => {
                     setKeyOpen(false)
                     setKeyDraft('')
@@ -243,20 +244,20 @@ export function ProfileScreen() {
               </div>
             </div>
           ) : (
-            <div className="mt-3 flex flex-wrap items-center gap-2">
-              <span className="rounded-lg border border-line bg-surface px-2.5 py-1.5 font-mono text-[11.5px] text-muted">
+            <div className="mt-3.5 flex flex-wrap items-center gap-2">
+              <span className="rounded-xl border border-line/80 bg-surface px-3 py-1.5 font-mono text-[11.5px] text-muted">
                 {hasKey ? masked : ui === 'hi' ? 'अभी कोई key नहीं' : 'No key added yet'}
               </span>
-              <button className="btn btn-primary h-8 px-3 text-[11.5px]" onClick={openEditor}>
+              <button className="btn btn-primary h-8 rounded-xl px-3.5 text-[11.5px]" onClick={openEditor}>
                 {hasKey ? (ui === 'hi' ? 'बदलें' : 'Change') : ui === 'hi' ? 'Key जोड़ें' : 'Add key'}
               </button>
               {hasKey ? (
                 <>
-                  <button className="btn btn-soft h-8 px-3 text-[11.5px]" onClick={() => void testKey()} disabled={testing}>
+                  <button className="btn btn-soft h-8 rounded-xl px-3 text-[11.5px]" onClick={() => void testKey()} disabled={testing}>
                     {testing ? <Spinner className="h-3 w-3" /> : null}
                     {ui === 'hi' ? 'जाँचें' : 'Test'}
                   </button>
-                  <button className="text-[11px] font-bold text-bad" onClick={() => setSheet('clearKey')}>
+                  <button className="ml-auto text-[11px] font-bold text-bad hover:underline" onClick={() => setSheet('clearKey')}>
                     {ui === 'hi' ? 'हटाएँ' : 'Remove'}
                   </button>
                 </>
@@ -265,16 +266,16 @@ export function ProfileScreen() {
           )}
 
           {test ? (
-            <p className={`mt-2 text-[11px] font-semibold leading-snug ${test.ok ? 'text-good' : 'text-bad'}`} role="status">
+            <p className={`mt-2.5 text-[11px] font-semibold leading-snug ${test.ok ? 'text-good' : 'text-bad'}`} role="status">
               {test.text}
             </p>
           ) : null}
 
-          <div className="mt-3 border-t border-line/70 pt-3">
-            <label className="mb-1 block text-[10.5px] font-bold uppercase tracking-wide text-muted" htmlFor="gemini-model">
+          <div className="mt-3.5 border-t border-line/60 pt-3">
+            <label className="mb-1.5 block text-[10.5px] font-bold uppercase tracking-[0.08em] text-muted" htmlFor="gemini-model">
               {ui === 'hi' ? 'AI मॉडल' : 'AI model'}
             </label>
-            <select id="gemini-model" className="field h-10 text-[12px]" value={model} onChange={(e) => setModel(e.target.value)}>
+            <select id="gemini-model" className="field h-10 rounded-xl text-[12.5px]" value={model} onChange={(e) => setModel(e.target.value)}>
               {MODEL_OPTIONS.map((option) => (
                 <option key={option.value} value={option.value}>
                   {option.label}
@@ -283,10 +284,10 @@ export function ProfileScreen() {
             </select>
           </div>
 
-          <p className="mt-2.5 text-[10px] leading-relaxed text-muted">
+          <p className="mt-2.5 text-[10.5px] leading-relaxed text-muted">
             {ui === 'hi'
-              ? 'Key सिर्फ इस डिवाइस में रहती है। यह किसी NoteTube सर्वर पर नहीं जाती। फ्री key: '
-              : 'The key stays on this device and never goes to a NoteTube server. Free key: '}
+              ? 'Key सिर्फ इस डिवाइस में रहती है। फ्री key: '
+              : 'Key stays on this device only. Free key: '}
             <a
               href="https://aistudio.google.com/app/apikey"
               target="_blank"
@@ -298,9 +299,10 @@ export function ProfileScreen() {
           </p>
         </section>
 
-        <h2 className="mb-2 mt-5 px-1 text-[11px] font-extrabold uppercase tracking-[0.1em] text-muted">{t(ui, 'profile.settings')}</h2>
+        {/* Preferences */}
+        <h2 className="mb-2 mt-6 px-1 text-[11px] font-extrabold uppercase tracking-[0.12em] text-muted">{t(ui, 'profile.settings')}</h2>
 
-        <div className="card divide-y divide-line/70">
+        <div className="divide-y divide-line/60 rounded-[22px] border border-line/80 bg-surface">
           <div className="p-3.5">
             <p className="mb-2 text-[12.5px] font-bold">{t(ui, 'profile.uiLang')}</p>
             <Segmented<UiLang>
@@ -337,19 +339,22 @@ export function ProfileScreen() {
                   { value: 'dark', label: t(ui, 'profile.themeDark'), icon: Moon },
                   { value: 'system', label: t(ui, 'profile.themeSystem'), icon: Shield }
                 ] as { value: ThemePref; label: string; icon: typeof Sun }[]
-              ).map(({ value, label, icon: Icon }) => (
-                <button
-                  key={value}
-                  onClick={() => changeTheme(value)}
-                  aria-pressed={theme === value}
-                  className={`flex flex-col items-center gap-1 rounded-xl border py-2.5 text-[11px] font-bold transition-all ${
-                    theme === value ? 'border-accent bg-accent-soft text-accent' : 'border-line bg-surface text-muted'
-                  }`}
-                >
-                  <Icon className="h-4 w-4" />
-                  {label}
-                </button>
-              ))}
+              ).map(({ value, label, icon: Icon }) => {
+                const active = theme === value
+                return (
+                  <button
+                    key={value}
+                    onClick={() => changeTheme(value)}
+                    aria-pressed={active}
+                    className={`flex flex-col items-center gap-1 rounded-2xl border py-2.5 text-[11px] font-bold transition-all ${
+                      active ? 'border-accent/70 bg-accent-soft text-accent' : 'border-line/80 bg-surface2/30 text-muted hover:text-ink'
+                    }`}
+                  >
+                    <Icon className="h-4 w-4" />
+                    {label}
+                  </button>
+                )
+              })}
             </div>
           </div>
 
@@ -372,15 +377,19 @@ export function ProfileScreen() {
           </div>
         </div>
 
-        <h2 className="mb-2 mt-5 px-1 text-[11px] font-extrabold uppercase tracking-[0.1em] text-muted">{t(ui, 'profile.about')}</h2>
-        <div className="card divide-y divide-line/70">
+        {/* About */}
+        <h2 className="mb-2 mt-6 px-1 text-[11px] font-extrabold uppercase tracking-[0.12em] text-muted">{t(ui, 'profile.about')}</h2>
+        <div className="divide-y divide-line/60 rounded-[22px] border border-line/80 bg-surface">
           <Row icon={Info} label={t(ui, 'profile.howNotes')} onClick={() => setSheet('how')} />
           <Row icon={Shield} label={t(ui, 'profile.privacy')} onClick={() => setSheet('privacy')} />
           <Row icon={HardDrive} label={t(ui, 'profile.mode')} value={hasKey ? t(ui, 'profile.modeLive') : t(ui, 'profile.modeMock')} />
           <Row icon={Info} label={t(ui, 'profile.version')} value="1.3.0" />
         </div>
 
-        <button className="btn btn-ghost mt-3 w-full gap-2 text-[12px] text-muted" onClick={() => setSheet('clearAll')}>
+        <button
+          className="mt-4 flex h-11 w-full items-center justify-center gap-2 rounded-2xl border border-bad/20 bg-bad-soft/40 text-[12px] font-bold text-bad transition-colors hover:bg-bad-soft/70"
+          onClick={() => setSheet('clearAll')}
+        >
           <Trash2 className="h-3.5 w-3.5" />
           {ui === 'hi' ? 'सारा डेटा मिटाएँ' : 'Erase all data'}
         </button>
@@ -518,12 +527,12 @@ function Row({
   onClick?: () => void
 }) {
   return (
-    <button className="flex w-full items-center gap-3 p-3.5 text-left" onClick={onClick} disabled={!onClick}>
+    <button className="flex w-full items-center gap-3 p-3.5 text-left transition-colors hover:bg-surface2/40 disabled:hover:bg-transparent" onClick={onClick} disabled={!onClick}>
       <span className="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-surface2 text-muted">
         <Icon className="h-4 w-4" />
       </span>
       <span className="min-w-0 flex-1 text-[12.5px] font-semibold">{label}</span>
-      {value ? <span className="max-w-[45%] truncate text-[11px] text-muted">{value}</span> : null}
+      {value ? <span className="max-w-[45%] truncate text-[11px] font-medium text-muted">{value}</span> : null}
       {onClick ? <ChevronRight className="h-4 w-4 shrink-0 text-muted" /> : null}
     </button>
   )

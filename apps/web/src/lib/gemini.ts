@@ -6,7 +6,7 @@
  * anywhere except the phone.
  */
 
-import { AppError, type NotesData, type NotesLang, type NotesStyle } from '@/lib/types'
+import { AppError, type McqCountPref, type NotesData, type NotesLang, type NotesStyle } from '@/lib/types'
 import { buildNotesPrompt, NOTES_RESPONSE_SCHEMA, NOTES_SYSTEM } from './ai/prompts'
 import { normalizeGeneratedNotes } from './ai/schema'
 
@@ -159,7 +159,7 @@ export interface GenerateNotesInput {
   durationSec: number
   language: NotesLang
   style: NotesStyle
-  mcqCount: number
+  mcqCount: McqCountPref
   apiKey: string
   model: string
   signal?: AbortSignal
@@ -193,7 +193,7 @@ export async function generateNotes(input: GenerateNotesInput): Promise<NotesDat
     generationConfig: {
       temperature: 0.35,
       topP: 0.95,
-      maxOutputTokens: 32768,
+      maxOutputTokens: input.mcqCount === 'auto' || input.mcqCount > 30 ? 65536 : 32768,
       responseMimeType: 'application/json',
       responseSchema: NOTES_RESPONSE_SCHEMA
     }
