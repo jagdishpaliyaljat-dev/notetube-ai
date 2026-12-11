@@ -1,10 +1,42 @@
 import { parseTimeParam } from './format'
 
 const VIDEO_ID = /^[A-Za-z0-9_-]{11}$/
+const PLAYLIST_ID = /^[A-Za-z0-9_-]{10,}$/
 
 export interface ParsedYouTubeLink {
   videoId: string
   start?: number
+}
+
+export interface ParsedYouTubePlaylist {
+  playlistId: string
+  videoId?: string
+}
+
+/**
+ * Parses a YouTube playlist URL (`/playlist?list=...` or `watch?v=...&list=...`).
+ * Returns null if no valid playlist ID is present.
+ */
+export function parseYouTubePlaylistUrl(raw: string): ParsedYouTubePlaylist | null {
+  const input = raw.trim()
+  if (!input || !/youtu\.?be/i.test(input)) return null
+  let url: URL
+  try {
+    url = new URL(/^[a-z]+:\/\//i.test(input) ? input : `https://${input}`)
+  } catch {
+    return null
+  }
+  const host = url.hostname.toLowerCase().replace(/^www\./, '').replace(/^m\./, '')
+  if (host !== 'youtu.be' && host !== 'youtube.com' && host !== 'music.youtube.com' && host !== 'youtube-nocookie.com') {
+    return null
+  }
+  const list = url.searchParams.get('list')
+  if (!list || !PLAYLIST_ID.test(list)) return null
+  const v = url.searchParams.get('v')
+  return {
+    playlistId: list,
+    videoId: v && VIDEO_ID.test(v) ? v : undefined
+  }
 }
 
 /**

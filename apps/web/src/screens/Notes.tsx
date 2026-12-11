@@ -172,7 +172,10 @@ function NotesBody({
   const ui = usePrefs((s) => s.uiLang)
   const navigate = useNavigate()
   const player = usePlayer()
-  const seek = (sec: number) => player?.seek(sec, true)
+  const seek = (sec: number) => {
+    player?.seek(sec, true)
+    document.getElementById('in-app-player')?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+  }
 
   const matchCount = useMemo(() => {
     const q = query.trim().toLocaleLowerCase()

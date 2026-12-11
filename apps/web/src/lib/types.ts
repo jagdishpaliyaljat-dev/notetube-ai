@@ -128,6 +128,21 @@ export interface VideoMeta {
   startAt?: number
 }
 
+export interface PlaylistItem {
+  videoId: string
+  title: string
+  channel?: string
+  thumbnail: string
+  index: number
+}
+
+export interface PlaylistMeta {
+  playlistId: string
+  title: string
+  channel?: string
+  items: PlaylistItem[]
+}
+
 export type JobStage = 'transcript' | 'notes' | 'summary' | 'mcqs' | 'pdf' | 'done'
 export type JobStatus = 'queued' | 'running' | 'done' | 'error' | 'cancelled'
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { embedUrl, isLikelyYouTube, parseYouTubeUrl, watchUrl } from './youtube'
+import { embedUrl, isLikelyYouTube, parseYouTubePlaylistUrl, parseYouTubeUrl, watchUrl } from './youtube'
 
 const ID = 'sQK3Yr4Sc_k'
 
@@ -46,6 +46,24 @@ describe('parseYouTubeUrl', () => {
 
   it('does not accept a playlist-only URL', () => {
     expect(parseYouTubeUrl('https://www.youtube.com/playlist?list=PL123')).toBeNull()
+  })
+})
+
+describe('parseYouTubePlaylistUrl', () => {
+  it('parses playlist-only and watch+playlist URLs', () => {
+    expect(parseYouTubePlaylistUrl('https://www.youtube.com/playlist?list=PLrAXtmErZgOeiKm4sgNOknGvNjby9efdf')).toEqual({
+      playlistId: 'PLrAXtmErZgOeiKm4sgNOknGvNjby9efdf',
+      videoId: undefined
+    })
+    expect(parseYouTubePlaylistUrl(`https://www.youtube.com/watch?v=${ID}&list=PLrAXtmErZgOeiKm4sgNOknGvNjby9efdf`)).toEqual({
+      playlistId: 'PLrAXtmErZgOeiKm4sgNOknGvNjby9efdf',
+      videoId: ID
+    })
+  })
+
+  it('rejects non-YouTube or missing list params', () => {
+    expect(parseYouTubePlaylistUrl(`https://www.youtube.com/watch?v=${ID}`)).toBeNull()
+    expect(parseYouTubePlaylistUrl('https://vimeo.com/playlist?list=PL1234567890')).toBeNull()
   })
 })
 

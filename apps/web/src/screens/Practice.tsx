@@ -6,15 +6,15 @@ import {
   ArrowRight,
   Check,
   Clock3,
-  ExternalLink,
   Flame,
   Lightbulb,
+  Play,
   Timer,
   X
 } from 'lucide-react'
 import { api } from '@/lib/api'
 import { errorText } from '@/lib/errors'
-import { formatTime, youtubeUrlAt } from '@/lib/format'
+import { formatTime } from '@/lib/format'
 import { t } from '@/lib/i18n'
 import { mcqAnswerLetter } from '@/lib/notesText'
 import type { Attempt, Mcq } from '@/lib/types'
@@ -23,6 +23,7 @@ import { toast } from '@/store/toasts'
 import { Sheet } from '@/components/Sheet'
 import { Screen } from '@/components/Screen'
 import { Spinner } from '@/components/StateViews'
+import { TimestampPlayerModal } from '@/components/VideoPlayer'
 
 export function PracticeScreen() {
   const { id = '' } = useParams()
@@ -37,6 +38,7 @@ export function PracticeScreen() {
   const [confirmQuit, setConfirmQuit] = useState(false)
   const [secondsLeft, setSecondsLeft] = useState(60)
   const [elapsed, setElapsed] = useState(0)
+  const [watchAt, setWatchAt] = useState<number | null>(null)
   const startedAt = useRef(Date.now())
 
   const notesQuery = useQuery({
@@ -333,9 +335,9 @@ export function PracticeScreen() {
 
             <button
               className="btn btn-soft mt-2.5 w-full gap-2 text-[13px]"
-              onClick={() => window.open(youtubeUrlAt(notes.videoId, current.timestamp), '_blank', 'noopener')}
+              onClick={() => setWatchAt(current.timestamp)}
             >
-              <ExternalLink className="h-4 w-4 text-accent" />
+              <Play className="h-3.5 w-3.5 fill-current text-accent" />
               {t(ui, 'practice.watchPart')} · {formatTime(current.timestamp)}
             </button>
           </div>
@@ -389,6 +391,14 @@ export function PracticeScreen() {
       >
         {t(ui, 'practice.quitBody')}
       </Sheet>
+
+      <TimestampPlayerModal
+        open={watchAt !== null}
+        videoId={notes.videoId}
+        title={notes.title}
+        timestamp={watchAt ?? 0}
+        onClose={() => setWatchAt(null)}
+      />
     </>
   )
 }

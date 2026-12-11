@@ -11,6 +11,9 @@ declare global {
     getPlayerState: () => number
     loadVideoById: (opts: { videoId: string; startSeconds?: number }) => void
     setVolume: (v: number) => void
+    setPlaybackRate?: (rate: number) => void
+    getIframe?: () => HTMLIFrameElement
+    getPlaylist?: () => string[]
     destroy: () => void
   }
 
@@ -23,7 +26,8 @@ declare global {
     Player: new (
       element: HTMLElement | string,
       options: {
-        videoId: string
+        videoId?: string
+        host?: string
         playerVars?: Record<string, string | number>
         events?: {
           onReady?: (e: { target: YTPlayer }) => void

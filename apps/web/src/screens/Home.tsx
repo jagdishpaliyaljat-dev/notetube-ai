@@ -8,13 +8,14 @@ import {
   ClipboardPaste,
   KeyRound,
   Link2,
+  ListVideo,
   Play,
   Sparkles,
   Wand2
 } from 'lucide-react'
 import { api } from '@/lib/api'
 import { DEMO_VIDEO } from '@/data/demo'
-import { parseYouTubeUrl } from '@/lib/youtube'
+import { parseYouTubePlaylistUrl, parseYouTubeUrl, watchUrl } from '@/lib/youtube'
 import { errorText } from '@/lib/errors'
 import { formatDuration, notesLanguageLabel, relativeDate } from '@/lib/format'
 import { t } from '@/lib/i18n'
@@ -72,16 +73,30 @@ export function HomeScreen() {
   const [customDraft, setCustomDraft] = useState(
     () => (typeof mcqCount === 'number' ? String(mcqCount) : '40')
   )
+  const [selectedVideoId, setSelectedVideoId] = useState<string | null>(null)
   const navigate = useNavigate()
   const qc = useQueryClient()
 
   const parsed = useMemo(() => parseYouTubeUrl(input), [input])
-  const showFormatError = touched && input.trim().length > 0 && !parsed
+  const parsedPlaylist = useMemo(() => parseYouTubePlaylistUrl(input), [input])
+  const showFormatError = touched && input.trim().length > 0 && !parsed && !parsedPlaylist
+
+  const playlistQuery = useQuery({
+    queryKey: ['playlist', parsedPlaylist?.playlistId ?? 'none'],
+    queryFn: () => api.getPlaylist(input),
+    enabled: Boolean(parsedPlaylist),
+    staleTime: 10 * 60_000,
+    retry: 0
+  })
+
+  const playlist = playlistQuery.data
+  const activeVideoId = parsed?.videoId ?? selectedVideoId ?? playlist?.items[0]?.videoId ?? null
+  const activeVideoUrl = activeVideoId ? watchUrl(activeVideoId) : input.trim()
 
   const metaQuery = useQuery({
-    queryKey: ['meta', parsed?.videoId ?? 'none'],
-    queryFn: () => api.getMeta(input),
-    enabled: Boolean(parsed),
+    queryKey: ['meta', activeVideoId ?? 'none'],
+    queryFn: () => api.getMeta(activeVideoUrl),
+    enabled: Boolean(activeVideoId),
     staleTime: 10 * 60_000,
     retry: 0
   })
@@ -94,10 +109,10 @@ export function HomeScreen() {
 
   const start = useMutation({
     mutationFn: async () => {
-      if (!parsed) throw new Error('INVALID_URL')
+      if (!activeVideoId) throw new Error('INVALID_URL')
       return api.startGeneration({
-        videoId: parsed.videoId,
-        url: input.trim(),
+        videoId: activeVideoId,
+        url: activeVideoUrl,
         options: { language: notesLang, style, mcqCount }
       })
     },
@@ -125,17 +140,22 @@ export function HomeScreen() {
 
   const generate = () => {
     setTouched(true)
-    if (!parsed || metaQuery.isError) return
+    if (!activeVideoId || metaQuery.isError) return
     if (!metaQuery.data || metaQuery.data.isLive) return
     start.mutate()
   }
 
   const meta = metaQuery.data
   const blocked = Boolean(meta?.isLive)
-  const canGenerate = Boolean(parsed && meta && !meta.isLive && !start.isPending)
+  const canGenerate = Boolean(activeVideoId && meta && !meta.isLive && !start.isPending)
 
   const recent = recentQuery.data ?? []
-  const stateError = metaQuery.isError ? errorText(ui, metaQuery.error) : null
+  const savedVideoIds = useMemo(() => new Set(recent.map((r) => r.videoId)), [recent])
+  const stateError = metaQuery.isError
+    ? errorText(ui, metaQuery.error)
+    : playlistQuery.isError
+      ? errorText(ui, playlistQuery.error)
+      : null
 
   return (
     <>
@@ -202,7 +222,10 @@ export function HomeScreen() {
               }`}
               placeholder={t(ui, 'home.placeholder')}
               value={input}
-              onChange={(e) => setInput(e.target.value)}
+              onChange={(e) => {
+                setInput(e.target.value)
+                setSelectedVideoId(null)
+              }}
               onBlur={() => setTouched(true)}
               inputMode="url"
               autoCapitalize="off"
@@ -225,7 +248,60 @@ export function HomeScreen() {
             {showFormatError ? t(ui, 'home.invalidUrl') : t(ui, 'home.helper')}
           </p>
 
-          {parsed && metaQuery.isLoading ? (
+          {parsedPlaylist && playlistQuery.isLoading ? (
+            <div className="mt-3.5 space-y-2 rounded-2xl border border-line/70 bg-surface2/40 p-3">
+              <div className="skeleton h-3.5 w-1/2" />
+              <div className="skeleton h-12 w-full rounded-xl" />
+              <div className="skeleton h-12 w-full rounded-xl" />
+            </div>
+          ) : null}
+
+          {playlist ? (
+            <div className="animate-fade-up mt-3.5 rounded-2xl border border-accent/25 bg-accent-soft/30 p-3">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex min-w-0 items-center gap-2">
+                  <ListVideo className="h-4 w-4 shrink-0 text-accent" />
+                  <p className="truncate text-[12.5px] font-bold">{playlist.title}</p>
+                </div>
+                <span className="shrink-0 rounded-full bg-accent/15 px-2 py-0.5 text-[10px] font-bold text-accent">
+                  {playlist.items.length} {ui === 'hi' ? 'वीडियो' : 'videos'}
+                </span>
+              </div>
+              <div className="mt-2.5 max-h-52 space-y-1.5 overflow-y-auto pr-0.5">
+                {playlist.items.map((item) => {
+                  const selected = activeVideoId === item.videoId
+                  const saved = savedVideoIds.has(item.videoId)
+                  return (
+                    <button
+                      key={item.videoId}
+                      type="button"
+                      onClick={() => setSelectedVideoId(item.videoId)}
+                      className={`flex w-full items-center gap-2.5 rounded-xl border p-1.5 text-left transition-all ${
+                        selected
+                          ? 'border-accent bg-surface shadow-xs'
+                          : 'border-transparent bg-surface/60 hover:bg-surface'
+                      }`}
+                    >
+                      <span className="w-5 shrink-0 text-center text-[10px] font-extrabold tabular-nums text-muted">
+                        {String(item.index).padStart(2, '0')}
+                      </span>
+                      <Thumb src={item.thumbnail} alt="" className="h-10 w-16 shrink-0" rounded="rounded-lg" showPlay={false} />
+                      <span className="min-w-0 flex-1 line-clamp-2 text-[11.5px] font-bold leading-snug">
+                        {item.title}
+                      </span>
+                      {saved ? (
+                        <span className="shrink-0 rounded-md bg-good-soft px-1.5 py-0.5 text-[9.5px] font-bold text-good">
+                          ✓
+                        </span>
+                      ) : null}
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
+          ) : null}
+
+          {activeVideoId && metaQuery.isLoading ? (
             <div className="mt-3.5 flex items-center gap-3 rounded-2xl border border-line/70 bg-surface2/40 p-2.5">
               <div className="skeleton h-12 w-[86px] rounded-xl" />
               <div className="flex-1 space-y-2">

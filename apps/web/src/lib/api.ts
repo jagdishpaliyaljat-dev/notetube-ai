@@ -18,10 +18,13 @@ import {
   type GenerateOptions,
   type Job,
   type NoteRecord,
+  type PlaylistItem,
+  type PlaylistMeta,
   type VideoMeta
 } from './types'
 import { clamp, uid } from './format'
-import { parseYouTubeUrl } from './youtube'
+import { parseYouTubePlaylistUrl, parseYouTubeUrl } from './youtube'
+import { loadYouTubeApi } from '@/components/VideoPlayer'
 
 const KEYS = {
   notes: 'notes',
@@ -166,6 +169,147 @@ async function fetchMeta(rawUrl: string): Promise<VideoMeta> {
     isLive: false,
     captions: null,
     startAt: parsed.start
+  }
+}
+
+async function fetchPlaylistVideoIds(playlistId: string): Promise<string[]> {
+  if (typeof document === 'undefined') return []
+  const YT = await loadYouTubeApi()
+  const host = document.createElement('div')
+  host.style.cssText = 'position:fixed;left:-9999px;top:-9999px;width:1px;height:1px;opacity:0;pointer-events:none;'
+  document.body.appendChild(host)
+
+  return new Promise<string[]>((resolve, reject) => {
+    let settled = false
+    let player: YTPlayer | null = null
+    const cleanup = () => {
+      try {
+        player?.destroy()
+      } catch {
+        /* ignore */
+      }
+      host.remove()
+    }
+    const timer = window.setTimeout(() => {
+      if (settled) return
+      settled = true
+      cleanup()
+      reject(new AppError('UNAVAILABLE', 'Could not load playlist'))
+    }, 10_000)
+
+    const finish = (ids: string[]) => {
+      if (settled) return
+      settled = true
+      window.clearTimeout(timer)
+      cleanup()
+      resolve(ids)
+    }
+
+    try {
+      player = new YT.Player(host, {
+        host: 'https://www.youtube-nocookie.com',
+        playerVars: {
+          listType: 'playlist',
+          list: playlistId,
+          origin: window.location.origin
+        },
+        events: {
+          onReady: (e) => {
+            const ids = e.target.getPlaylist?.()
+            if (Array.isArray(ids) && ids.length) finish(ids)
+          },
+          onStateChange: (e) => {
+            const ids = e.target.getPlaylist?.()
+            if (Array.isArray(ids) && ids.length) finish(ids)
+          },
+          onError: () => {
+            if (!settled) {
+              settled = true
+              window.clearTimeout(timer)
+              cleanup()
+              reject(new AppError('UNAVAILABLE', 'Playlist is private or unavailable'))
+            }
+          }
+        }
+      })
+    } catch {
+      window.clearTimeout(timer)
+      cleanup()
+      reject(new AppError('UNAVAILABLE', 'Could not load playlist'))
+    }
+  })
+}
+
+async function fetchPlaylist(rawUrl: string): Promise<PlaylistMeta> {
+  const parsed = parseYouTubePlaylistUrl(rawUrl)
+  if (!parsed) throw new AppError('INVALID_URL')
+
+  if (!hasApiKey()) {
+    return {
+      playlistId: parsed.playlistId,
+      title: 'Demo Study Playlist',
+      channel: DEMO_VIDEO.channel,
+      items: [
+        {
+          videoId: DEMO_VIDEO.videoId,
+          title: DEMO_VIDEO.title.en,
+          channel: DEMO_VIDEO.channel,
+          thumbnail: DEMO_VIDEO.thumbnail,
+          index: 1
+        }
+      ]
+    }
+  }
+
+  let playlistTitle = 'YouTube Playlist'
+  let playlistChannel = ''
+  try {
+    const plUrl = `https://www.youtube.com/playlist?list=${parsed.playlistId}`
+    const res = await fetch(`https://www.youtube.com/oembed?url=${encodeURIComponent(plUrl)}&format=json`)
+    if (res.ok) {
+      const data = (await res.json()) as OEmbed
+      if (data.title?.trim()) playlistTitle = data.title.trim()
+      if (data.author_name?.trim()) playlistChannel = data.author_name.trim()
+    }
+  } catch {
+    /* ignore oEmbed failure */
+  }
+
+  const ids = await fetchPlaylistVideoIds(parsed.playlistId)
+  if (!ids.length) throw new AppError('UNAVAILABLE', 'Playlist has no playable videos')
+
+  const slice = ids.slice(0, 30)
+  const items: PlaylistItem[] = await Promise.all(
+    slice.map(async (videoId, idx) => {
+      let title = `Lecture ${idx + 1}`
+      let channel = playlistChannel
+      try {
+        const res = await fetch(
+          `https://www.youtube.com/oembed?url=${encodeURIComponent(`https://www.youtube.com/watch?v=${videoId}`)}&format=json`
+        )
+        if (res.ok) {
+          const data = (await res.json()) as OEmbed
+          if (data.title?.trim()) title = data.title.trim()
+          if (data.author_name?.trim()) channel = data.author_name.trim()
+        }
+      } catch {
+        /* ignore */
+      }
+      return {
+        videoId,
+        title,
+        channel,
+        thumbnail: `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`,
+        index: idx + 1
+      }
+    })
+  )
+
+  return {
+    playlistId: parsed.playlistId,
+    title: playlistTitle,
+    channel: playlistChannel || undefined,
+    items
   }
 }
 
@@ -340,6 +484,11 @@ export const api = {
   async getMeta(rawUrl: string): Promise<VideoMeta> {
     await ensureInit()
     return fetchMeta(rawUrl)
+  },
+
+  async getPlaylist(rawUrl: string): Promise<PlaylistMeta> {
+    await ensureInit()
+    return fetchPlaylist(rawUrl)
   },
 
   async startGeneration(input: {

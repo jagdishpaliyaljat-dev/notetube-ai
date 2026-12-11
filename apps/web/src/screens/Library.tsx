@@ -192,7 +192,7 @@ export function LibraryScreen() {
                   >
                     <div className="relative shrink-0">
                       <Thumb src={note.data.thumbnail} alt="" className="h-[70px] w-[112px]" rounded="rounded-xl" showPlay={false} />
-                      {note.data.durationSec > 0 ? (
+                      {note.data.durationSec && note.data.durationSec > 0 ? (
                         <span className="absolute bottom-1 right-1 rounded-md bg-black/75 px-1.5 py-0.5 text-[9px] font-bold tabular-nums text-white backdrop-blur-xs">
                           {formatDuration(note.data.durationSec, ui)}
                         </span>

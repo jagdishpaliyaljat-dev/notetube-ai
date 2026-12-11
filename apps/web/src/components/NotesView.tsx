@@ -11,7 +11,7 @@ import {
 } from 'lucide-react'
 import { formatTime, youtubeUrlAt } from '@/lib/format'
 import type { Definition, Formula, NoteTable, NotesData, Section, VideoQuestion } from '@/lib/types'
-import { usePlayer } from './YouTubePlayer'
+import { usePlayer } from './VideoPlayer'
 import { usePrefs } from '@/store/prefs'
 import { t } from '@/lib/i18n'
 
@@ -90,6 +90,7 @@ export function TimestampChip({
     }
     if (player) {
       player.seek(seconds, true)
+      document.getElementById('in-app-player')?.scrollIntoView({ behavior: 'smooth', block: 'center' })
       return
     }
     window.open(youtubeUrlAt(videoId, seconds), '_blank', 'noopener')

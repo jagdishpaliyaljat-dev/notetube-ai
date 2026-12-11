@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import {
@@ -5,7 +6,7 @@ import {
   ArrowRight,
   Check,
   Clock3,
-  ExternalLink,
+  Play,
   RotateCcw,
   Sparkles,
   Target,
@@ -13,7 +14,7 @@ import {
 } from 'lucide-react'
 import { api } from '@/lib/api'
 import { errorText } from '@/lib/errors'
-import { formatTime, youtubeUrlAt } from '@/lib/format'
+import { formatTime } from '@/lib/format'
 import { t } from '@/lib/i18n'
 import { mcqAnswerLetter } from '@/lib/notesText'
 import type { Attempt } from '@/lib/types'
@@ -21,12 +22,14 @@ import { usePrefs } from '@/store/prefs'
 import { toast } from '@/store/toasts'
 import { Screen } from '@/components/Screen'
 import { Spinner } from '@/components/StateViews'
+import { TimestampPlayerModal } from '@/components/VideoPlayer'
 
 export function ResultScreen() {
   const { attemptId = '' } = useParams()
   const ui = usePrefs((s) => s.uiLang)
   const navigate = useNavigate()
   const location = useLocation()
+  const [watchAt, setWatchAt] = useState<number | null>(null)
   const navAttempt = (location.state as { attempt?: Attempt } | null)?.attempt
 
   const attemptQuery = useQuery({
@@ -212,10 +215,10 @@ export function ResultScreen() {
                       </div>
                       <p className="mt-2 rounded-xl bg-surface2/60 p-2.5 text-[11.5px] leading-relaxed text-muted">{q.explanation}</p>
                       <button
-                        className="mt-2 inline-flex items-center gap-1 text-[11px] font-bold text-accent"
-                        onClick={() => window.open(youtubeUrlAt(notes.videoId, q.timestamp), '_blank', 'noopener')}
+                        className="mt-2 inline-flex items-center gap-1.5 text-[11px] font-bold text-accent"
+                        onClick={() => setWatchAt(q.timestamp)}
                       >
-                        <ExternalLink className="h-3 w-3" /> {t(ui, 'practice.watchPart')} · {formatTime(q.timestamp)}
+                        <Play className="h-3 w-3 fill-current" /> {t(ui, 'practice.watchPart')} · {formatTime(q.timestamp)}
                       </button>
                     </div>
                   </div>
@@ -232,6 +235,14 @@ export function ResultScreen() {
           {t(ui, 'nav.home')} <ArrowRight className="h-4 w-4" />
         </button>
       </Screen>
+
+      <TimestampPlayerModal
+        open={watchAt !== null}
+        videoId={notes.videoId}
+        title={notes.title}
+        timestamp={watchAt ?? 0}
+        onClose={() => setWatchAt(null)}
+      />
     </>
   )
 }
