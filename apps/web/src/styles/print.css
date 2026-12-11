@@ -1,79 +1,158 @@
 @page {
   size: A4;
-  margin: 13mm 11mm 15mm;
-  @bottom-center {
-    content: "notetube.ai  ·  NoteTube AI  ·  " counter(page) " / " counter(pages);
-    font-family: "Inter Variable", "Noto Sans Devanagari Variable", sans-serif;
-    font-size: 8pt;
-    color: #9aa3b4;
+  margin: 16mm 11mm 16mm;
+  @top-left {
+    content: "NOTETUBE AI";
+    font-family: "Kalam", "Inter Variable", "Noto Sans Devanagari Variable", sans-serif;
+    font-size: 8.5pt;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    color: #7a879e;
+  }
+  @top-right {
+    content: "Page " counter(page) " of " counter(pages);
+    font-family: "Kalam", "Inter Variable", "Noto Sans Devanagari Variable", sans-serif;
+    font-size: 8.5pt;
+    font-weight: 700;
+    color: #5c6a8d;
+    border-bottom: 1px solid #9aa8c2;
+    padding-bottom: 2px;
+  }
+  @bottom-left {
+    content: "notetube.ai  ·  YouTube Notes";
+    font-family: "Kalam", "Inter Variable", "Noto Sans Devanagari Variable", sans-serif;
+    font-size: 8.5pt;
+    color: #7c8595;
+  }
+  @bottom-right {
+    content: counter(page);
+    font-family: "Kalam", "Inter Variable", "Noto Sans Devanagari Variable", sans-serif;
+    font-size: 9pt;
+    font-weight: 700;
+    color: #cf2f2f;
+    border: 1.5px solid #cf2f2f;
+    border-radius: 999px;
+    padding: 1px 6px;
   }
 }
 
-/* The fallback print view mirrors the AkashNiti-style PDF: white paper,
-   coloured section headings, tick bullets, timestamp pills and tinted boxes. */
+/* AkashNiti-style A4 study handout: Kalam handwritten typography, double-underlined
+   red title, QR watch box, wavy section underlines, arrow bullets, yellow-header
+   tables, left-accented trick/definition boxes, and Quick Revision checklist. */
 .print-doc {
-  font-family: "Inter Variable", "Noto Sans Devanagari Variable", ui-sans-serif, system-ui, sans-serif;
-  color: #252a33;
+  position: relative;
+  overflow: hidden;
+  font-family: "Kalam", "Inter Variable", "Noto Sans Devanagari Variable", ui-sans-serif, system-ui, sans-serif;
+  color: #1f2937;
   background-color: #ffffff;
 }
 
 .print-doc * {
-  border-color: #e6eaf1;
+  border-color: #cbd5e1;
 }
 
-.print-brandbar {
-  border-bottom: 2px solid #3b63c9;
+.print-watermark {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  user-select: none;
+}
+
+.print-watermark span {
+  font-size: 64px;
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  color: #64748b;
+  opacity: 0.045;
+  transform: rotate(-34deg);
+  white-space: nowrap;
+}
+
+.print-cover,
+.print-notes,
+.print-mcqs,
+.print-page-header,
+.print-page-footer {
+  position: relative;
+  z-index: 1;
+}
+
+.print-page-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 18px 32px 6px;
+  font-size: 11px;
+  color: #7a879e;
+}
+
+@media (min-width: 640px) {
+  .print-page-header {
+    padding: 20px 48px 6px;
+  }
+}
+
+.print-header-brand {
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: #7a879e;
+}
+
+.print-header-meta {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  font-weight: 700;
+  color: #5c6a8d;
+}
+
+.print-header-field {
+  border-bottom: 1px solid #9aa8c2;
+  padding: 0 4px 1px;
 }
 
 .print-title {
+  color: #cf2f2f;
+  font-weight: 700;
   text-wrap: balance;
 }
 
 .print-title-rule {
-  height: 0;
-  margin: 12px 12% 0;
-  border-top: 2px solid #3b63c9;
-  border-bottom: 1px solid #3b63c9;
+  height: 4px;
+  margin: 8px 10% 0;
+  border-top: 2px solid #2f55b8;
+  border-bottom: 1px solid #2f55b8;
 }
 
 .print-kicker {
-  color: #7c8595;
-  font-size: 9px;
-  font-weight: 800;
+  color: #64748b;
+  font-size: 9.5px;
+  font-weight: 700;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-}
-
-.print-inlecture-title {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  color: #cf2f2f;
-  font-size: 13px;
-  font-weight: 800;
-}
-
-.print-bang {
-  display: inline-grid;
-  place-items: center;
-  width: 19px;
-  height: 19px;
-  border: 1px solid #cf2f2f;
-  border-radius: 50%;
-  font-size: 11px;
-  font-weight: 800;
 }
 
 .print-watchbox {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-top: 7px;
-  padding: 10px 12px;
-  background: #fff5f5;
-  border: 1px solid #e7a3a3;
-  border-radius: 6px;
+  gap: 14px;
+  margin-top: 10px;
+  padding: 11px 14px;
+  background: #fff6f6;
+  border: 1.5px solid #d97777;
+  border-radius: 8px;
+}
+
+.print-qr-wrap {
+  flex-shrink: 0;
+  padding: 3px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 4px;
 }
 
 .print-watch-pill,
@@ -81,11 +160,13 @@
   display: inline-flex;
   flex-shrink: 0;
   align-items: center;
-  padding: 3px 9px;
+  gap: 4px;
+  padding: 2.5px 9px;
   color: #ffffff !important;
   background: #c92a2a;
   border: 0;
   border-radius: 999px;
+  font-family: "Inter Variable", "Noto Sans Devanagari Variable", sans-serif;
   font-size: 9px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
@@ -95,7 +176,7 @@
 
 .print-stamp {
   margin-left: auto;
-  padding: 2.5px 8px;
+  padding: 2px 8px;
   font-size: 8.5px;
 }
 
@@ -103,32 +184,33 @@
   display: flex;
   align-items: baseline;
   gap: 7px;
-  font-size: 10.5px;
+  font-size: 11px;
 }
 
 .print-index-num {
-  width: 19px;
+  width: 22px;
   flex-shrink: 0;
-  font-weight: 800;
+  font-weight: 700;
+  color: #cf2f2f;
 }
 
 .print-index-title {
-  color: #252a33;
+  color: #1f2937;
   font-weight: 700;
 }
 
 .print-leader {
   flex: 1;
   align-self: center;
-  border-bottom: 1px dotted #a8b0bf;
+  border-bottom: 1.5px dotted #94a3b8;
   transform: translateY(1px);
 }
 
 .print-howto {
-  padding: 10px 12px;
-  background: #f2f7ff;
-  border: 1px solid #9db9ea;
-  border-radius: 6px;
+  padding: 10px 14px;
+  background: #f4f7ff;
+  border-left: 3.5px solid #2f55b8;
+  border-radius: 4px 8px 8px 4px;
 }
 
 .print-step {
@@ -138,60 +220,61 @@
   width: 17px;
   height: 17px;
   margin-top: 1px;
-  color: #3b63c9;
-  border: 1px solid #3b63c9;
+  color: #2f55b8;
+  border: 1.25px solid #2f55b8;
   border-radius: 50%;
   font-size: 9px;
-  font-weight: 800;
+  font-weight: 700;
 }
 
 .print-tile {
   padding: 7px 10px;
   border: 1px solid;
-  border-left-width: 3px;
+  border-left-width: 3.5px;
   border-radius: 5px;
-  font-size: 9.5px;
+  font-size: 10px;
   font-weight: 700;
 }
 
 .print-tile-0 {
   color: #cf2f2f;
-  background: #fff5f5;
+  background: #fff6f6;
   border-color: #e7a3a3;
 }
 
 .print-tile-1 {
-  color: #3b63c9;
-  background: #f2f7ff;
+  color: #2f55b8;
+  background: #f4f7ff;
   border-color: #9db9ea;
 }
 
 .print-tile-2 {
-  color: #1c8a58;
-  background: #f1fbf5;
+  color: #15803d;
+  background: #f0fdf4;
   border-color: #9bd3b5;
 }
 
 .print-tile-3 {
-  color: #6d43a6;
-  background: #f8f4ff;
+  color: #6d28d9;
+  background: #f5f2fc;
   border-color: #c2abe3;
 }
 
+/* 4-color AkashNiti section cycle: Red -> Blue -> Green -> Purple */
 .print-sec-0 {
   color: #cf2f2f;
 }
 
 .print-sec-1 {
-  color: #3b63c9;
+  color: #2563eb;
 }
 
 .print-sec-2 {
-  color: #1c8a58;
+  color: #15803d;
 }
 
 .print-sec-3 {
-  color: #6d43a6;
+  color: #6d28d9;
 }
 
 .print-section-head {
@@ -204,131 +287,161 @@
   display: inline-grid;
   flex-shrink: 0;
   place-items: center;
-  width: 22px;
-  height: 22px;
+  width: 24px;
+  height: 24px;
   color: currentColor;
   border: 1.5px solid currentColor;
   border-radius: 50%;
   font-size: 12px;
-  font-weight: 800;
+  font-weight: 700;
 }
 
 .print-section-title {
-  text-decoration: underline wavy currentColor;
-  text-decoration-thickness: 1px;
-  text-underline-offset: 6px;
+  display: inline-block;
+  padding-bottom: 6px;
+  background-repeat: repeat-x;
+  background-position: left bottom;
+  background-size: 12px 5px;
 }
 
-.print-arrow {
+.print-wave-0 {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='5' viewBox='0 0 12 5'%3E%3Cpath d='M0 3 Q3 0 6 3 T12 3' fill='none' stroke='%23cf2f2f' stroke-width='1.4' stroke-linecap='round'/%3E%3C/svg%3E");
+}
+
+.print-wave-1 {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='5' viewBox='0 0 12 5'%3E%3Cpath d='M0 3 Q3 0 6 3 T12 3' fill='none' stroke='%232563eb' stroke-width='1.4' stroke-linecap='round'/%3E%3C/svg%3E");
+}
+
+.print-wave-2 {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='5' viewBox='0 0 12 5'%3E%3Cpath d='M0 3 Q3 0 6 3 T12 3' fill='none' stroke='%2315803d' stroke-width='1.4' stroke-linecap='round'/%3E%3C/svg%3E");
+}
+
+.print-wave-3 {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='5' viewBox='0 0 12 5'%3E%3Cpath d='M0 3 Q3 0 6 3 T12 3' fill='none' stroke='%236d28d9' stroke-width='1.4' stroke-linecap='round'/%3E%3C/svg%3E");
+}
+
+.print-bullet-arrow {
   flex-shrink: 0;
-  font-weight: 800;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.65;
 }
 
-.print-tick {
-  display: inline-grid;
-  flex-shrink: 0;
-  place-items: center;
-  width: 11px;
-  height: 11px;
-  margin-top: 4px;
-  border: 0.7px solid currentColor;
-  border-radius: 50%;
-  font-size: 7.5px;
-  font-weight: 800;
-  line-height: 1;
-}
-
-.print-tick-red {
+.print-arrow-red {
   color: #cf2f2f;
-  background: #fff5f5;
 }
 
-.print-tick-green {
-  color: #1c8a58;
-  background: #f1fbf5;
+.print-arrow-green {
+  color: #15803d;
 }
 
-.print-questions {
-  background: #f8f4ff;
-  border-color: #c2abe3;
+.print-kv-key {
+  font-weight: 700;
+  color: #cf2f2f;
+}
+
+.print-box {
+  padding: 10px 14px;
+  border: 0;
+  border-left: 3.5px solid;
+  border-radius: 4px 8px 8px 4px;
+}
+
+.print-box-label {
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.print-questions,
+.print-def {
+  background: #f5f2fc;
+  border-left-color: #7c3aed;
+}
+
+.print-def {
+  color: #6d28d9;
 }
 
 .print-qbadge {
   display: inline-grid;
   flex-shrink: 0;
   place-items: center;
-  width: 15px;
-  height: 15px;
-  border: 0.7px solid currentColor;
+  width: 16px;
+  height: 16px;
+  border: 1px solid currentColor;
   border-radius: 50%;
-  font-size: 7.5px;
-  font-weight: 800;
+  font-size: 8px;
+  font-weight: 700;
   line-height: 1;
 }
 
 .print-qbadge-q {
-  color: #6d43a6;
+  color: #6d28d9;
   background: #ffffff;
 }
 
 .print-qbadge-a {
-  color: #1c8a58;
+  color: #15803d;
   background: #ffffff;
 }
 
-.print-box {
-  padding: 9px 12px;
-  border: 1px solid;
-  border-radius: 6px;
-}
-
-.print-box-label {
-  font-size: 8.5px;
-  font-weight: 800;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-}
-
-.print-def {
-  color: #6d43a6;
-  background: #f8f4ff;
-  border-color: #c2abe3;
-}
-
 .print-formula {
-  background: #fff7d6;
-  border-color: #e5c260;
+  background: #fefce8;
+  border-left-color: #ca8a04;
 }
 
 .print-yaad {
-  background: #f1fbf5;
-  border-color: #9bd3b5;
+  background: #f0fdf4;
+  border-left-color: #16a34a;
 }
 
 .print-tip {
   display: flex;
   align-items: baseline;
   gap: 7px;
-  font-size: 10.5px;
+  font-size: 11px;
+  color: #7f1d1d;
+}
+
+.print-tip-pill {
+  flex-shrink: 0;
+  padding: 0 8px;
+  color: #cf2f2f;
+  background: #fff6f6;
+  border: 1px solid #cf2f2f;
+  border-radius: 999px;
+  font-size: 9.5px;
+  font-weight: 700;
+}
+
+.print-quick-wrap {
+  text-align: center;
 }
 
 .print-quick-banner {
-  display: inline-block;
-  padding: 4px 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 20px;
   color: #cf2f2f;
-  background: #fff3b0;
-  border: 1px solid #e2a400;
+  background: #fef08a;
+  border: 1.5px solid #cf2f2f;
   border-radius: 3px;
-  font-size: 13px;
-  font-weight: 800;
+  font-size: 14px;
+  font-weight: 700;
+  transform: rotate(-0.5deg);
 }
 
 .print-check {
-  width: 9px;
-  height: 9px;
+  width: 11px;
+  height: 11px;
   flex-shrink: 0;
-  margin-top: 3px;
-  border: 1px solid #6f7a8c;
+  margin-top: 4px;
+  border: 1.25px solid #475569;
+  border-radius: 1.5px;
+  background: #ffffff;
 }
 
 .print-answer {
@@ -336,48 +449,83 @@
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  color: #1c8a58;
-  font-size: 10.5px;
+  color: #15803d;
+  font-size: 11px;
   font-weight: 700;
 }
 
 .print-table {
   overflow: hidden;
-  border: 1px solid #e7a3a3;
-  border-radius: 5px;
+  border: 1px solid #64748b;
+  border-radius: 4px;
 }
 
 .print-table th {
-  color: #cf2f2f;
-  background: #fff5f5;
-  border-bottom: 1px solid #e7a3a3;
+  color: #b45309;
+  background: #fef08a;
+  border-bottom: 1px solid #64748b;
+  border-right: 1px solid #94a3b8;
   text-align: left;
+  font-weight: 700;
+}
+
+.print-table th:last-child,
+.print-table td:last-child {
+  border-right: 0;
 }
 
 .print-table td {
-  border-top: 1px solid #f0d3d3;
+  border-top: 1px solid #cbd5e1;
+  border-right: 1px solid #cbd5e1;
 }
 
 .print-key {
-  background: #fff7d6;
-  border-color: #e5c260;
+  background: #fefce8;
+  border-left-color: #ca8a04;
 }
 
 .print-verify {
   padding: 8px 12px;
-  background: #f2f7ff;
-  border: 1px solid #9db9ea;
-  border-radius: 5px;
+  background: #f4f7ff;
+  border-left: 3.5px solid #2f55b8;
+  border-radius: 4px 8px 8px 4px;
 }
 
 .print-separator {
-  border-top: 1px solid #e6eaf1;
+  border-top: 1px solid #e2e8f0;
+}
+
+.print-page-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 32px 20px;
+  font-size: 10px;
+  color: #7c8595;
+}
+
+@media (min-width: 640px) {
+  .print-page-footer {
+    padding: 14px 48px 22px;
+  }
+}
+
+.print-page-circle {
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  color: #cf2f2f;
+  border: 1.5px solid #cf2f2f;
+  border-radius: 50%;
+  font-size: 10.5px;
+  font-weight: 700;
 }
 
 @media print {
   html,
   body {
-    color: #252a33 !important;
+    color: #1f2937 !important;
     background: #ffffff !important;
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
@@ -388,7 +536,9 @@
 
   .print-toolbar,
   .toaster,
-  nav {
+  nav,
+  .print-page-header,
+  .print-page-footer {
     display: none !important;
   }
 
@@ -400,11 +550,17 @@
     width: 100% !important;
     max-width: none !important;
     margin: 0 !important;
+    overflow: visible !important;
     background: #ffffff !important;
     border: 0 !important;
     box-shadow: none !important;
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
+  }
+
+  .print-watermark {
+    position: fixed;
+    inset: 0;
   }
 
   .print-cover {
@@ -431,17 +587,15 @@
     color: inherit !important;
     text-decoration: none !important;
   }
-
-  .print-doc footer {
-    padding: 4mm 0 0 !important;
-  }
 }
 
 /* Android WebView prints the live DOM; reinforce chrome hiding during print. */
 @media print {
   body.nt-printing .print-toolbar,
   body.nt-printing nav,
-  body.nt-printing .toaster {
+  body.nt-printing .toaster,
+  body.nt-printing .print-page-header,
+  body.nt-printing .print-page-footer {
     display: none !important;
   }
   body.nt-printing {

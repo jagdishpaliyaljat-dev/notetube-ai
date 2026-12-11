@@ -22,7 +22,7 @@ import type { NotesData } from '@/lib/types'
 import { usePrefs } from '@/store/prefs'
 import { toast } from '@/store/toasts'
 import { NotesView } from '@/components/NotesView'
-import { StickyPlayer, PlayerProvider, usePlayer } from '@/components/YouTubePlayer'
+import { PremiumVideoPlayer, PlayerProvider, usePlayer } from '@/components/VideoPlayer'
 import { Screen } from '@/components/Screen'
 import { ThemeButton } from '@/components/ThemeButton'
 
@@ -211,7 +211,11 @@ function NotesBody({
       </header>
 
       <Screen className="pt-0">
-        <StickyPlayer videoId={notes.videoId} title={notes.title} />
+        <PremiumVideoPlayer
+          videoId={notes.videoId}
+          title={notes.title}
+          chapters={notes.sections.map((s, i) => ({ time: s.startTime, label: s.heading }))}
+        />
 
         <section className="animate-fade-up">
           <div className="flex flex-wrap items-center gap-1.5">
