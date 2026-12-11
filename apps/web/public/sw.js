@@ -5,9 +5,9 @@
  *   - navigations: network first, cached app shell offline
  *   - hashed /assets/*: cache first
  *   - other same-origin GETs: stale-while-revalidate
- * Never touches Supabase, YouTube or AI requests (cross-origin).
+ * Never touches YouTube or Gemini requests (cross-origin).
  */
-const VERSION = 'notetube-v1'
+const VERSION = 'notetube-v2'
 const SHELL = `${VERSION}-shell`
 const ASSETS = `${VERSION}-assets`
 const SHELL_URLS = ['/', '/index.html', '/manifest.webmanifest', '/favicon.svg']
@@ -42,8 +42,6 @@ self.addEventListener('fetch', (event) => {
     return
   }
   if (url.origin !== self.location.origin) return
-  if (url.pathname.startsWith('/auth/callback')) return
-
   if (request.mode === 'navigate') {
     event.respondWith(
       fetch(request)

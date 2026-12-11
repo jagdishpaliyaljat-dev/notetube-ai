@@ -56,7 +56,6 @@ export function ProcessingScreen() {
     }
     if (job.status === 'done' && job.notesId && !navigated) {
       setNavigated(true)
-      void qc.invalidateQueries({ queryKey: ['quota'] })
       void qc.invalidateQueries({ queryKey: ['stats'] })
       window.setTimeout(() => navigate(`/notes/${job.notesId}`, { replace: true }), 700)
     }
@@ -66,7 +65,6 @@ export function ProcessingScreen() {
     mutationFn: () => api.cancelJob(jobId),
     onSuccess: () => {
       setConfirmCancel(false)
-      void qc.invalidateQueries({ queryKey: ['quota'] })
     }
   })
 
@@ -157,7 +155,8 @@ export function ProcessingScreen() {
               <div className="min-w-0 flex-1">
                 <p className="line-clamp-2 text-[13.5px] font-bold leading-snug">{job.title}</p>
                 <p className="mt-1 text-[11px] font-medium text-muted">
-                  {job.channel} · {formatDuration(job.durationSec, ui)}
+                  {job.channel}
+                  {job.durationSec > 0 ? ` · ${formatDuration(job.durationSec, ui)}` : ''}
                 </p>
               </div>
             </div>
@@ -169,6 +168,9 @@ export function ProcessingScreen() {
                 </div>
                 <h1 className="mt-3 text-lg font-extrabold">{t(ui, 'processing.failed')}</h1>
                 <p className="mx-auto mt-1.5 max-w-[360px] text-[13px] leading-relaxed text-muted">{errorMessage}</p>
+                {job?.errorMessage ? (
+                  <p className="mx-auto mt-1 max-w-[360px] text-[11px] leading-relaxed text-muted/80">{job.errorMessage}</p>
+                ) : null}
                 <div className="mt-5 flex flex-col gap-2">
                   <button className="btn btn-primary w-full" onClick={() => retry.mutate()} disabled={retry.isPending}>
                     {retry.isPending ? <Spinner className="h-4 w-4" /> : <Sparkles className="h-4 w-4" />}

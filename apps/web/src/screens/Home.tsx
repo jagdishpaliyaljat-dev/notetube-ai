@@ -12,19 +12,19 @@ import {
   Video,
   Wand2
 } from 'lucide-react'
-import { api, isMockMode } from '@/lib/api'
+import { api } from '@/lib/api'
 import { DEMO_VIDEO } from '@/data/demo'
 import { parseYouTubeUrl } from '@/lib/youtube'
 import { errorText } from '@/lib/errors'
 import { formatDuration, notesLanguageLabel, relativeDate } from '@/lib/format'
 import { t } from '@/lib/i18n'
 import { readClipboard } from '@/lib/clipboard'
+import { useSettings } from '@/lib/settings'
 import type { NoteRecord, NotesLang, NotesStyle } from '@/lib/types'
 import { usePrefs } from '@/store/prefs'
-import { useSession } from '@/store/session'
 import { toast } from '@/store/toasts'
 import { Header } from '@/components/Header'
-import { QuotaPill } from '@/components/QuotaPill'
+import { LocalBadge } from '@/components/LocalBadge'
 import { ThemeButton } from '@/components/ThemeButton'
 import { Thumb } from '@/components/Thumb'
 import { Segmented } from '@/components/Segmented'
@@ -62,7 +62,7 @@ export function HomeScreen() {
   const setNotesLang = usePrefs((s) => s.setNotesLang)
   const setStyle = usePrefs((s) => s.setStyle)
   const setMcqCount = usePrefs((s) => s.setMcqCount)
-  const profile = useSession((s) => s.profile)
+  const hasKey = useSettings((s) => Boolean(s.apiKey.trim()))
 
   const [input, setInput] = useState('')
   const [touched, setTouched] = useState(false)
@@ -96,8 +96,8 @@ export function HomeScreen() {
       })
     },
     onSuccess: (res) => {
-      void qc.invalidateQueries({ queryKey: ['quota'] })
       void qc.invalidateQueries({ queryKey: ['notes'] })
+      void qc.invalidateQueries({ queryKey: ['stats'] })
       if (res.notesId) {
         toast(t(ui, 'toast.notesSaved'), 'success')
         navigate(`/notes/${res.notesId}`)
@@ -136,7 +136,7 @@ export function HomeScreen() {
       <Header
         right={
           <>
-            <QuotaPill />
+            <LocalBadge />
             <ThemeButton />
           </>
         }
@@ -213,8 +213,12 @@ export function HomeScreen() {
                   <p className="line-clamp-2 text-[13px] font-bold leading-snug">{meta.title}</p>
                   <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[10.5px] font-medium text-muted">
                     <span className="truncate">{meta.channel}</span>
-                    <span aria-hidden="true">·</span>
-                    <span>{formatDuration(meta.durationSec, ui)}</span>
+                    {meta.durationSec > 0 ? (
+                      <>
+                        <span aria-hidden="true">·</span>
+                        <span>{formatDuration(meta.durationSec, ui)}</span>
+                      </>
+                    ) : null}
                   </div>
                 </div>
                 <Check className="h-4 w-4 shrink-0 text-good" />
@@ -222,6 +226,10 @@ export function HomeScreen() {
               <div className="mt-2 flex flex-wrap gap-1.5">
                 {meta.isLive ? (
                   <span className="rounded-md bg-bad-soft px-1.5 py-0.5 text-[10px] font-bold text-bad">{t(ui, 'home.liveBlocked')}</span>
+                ) : meta.captions === null ? (
+                  <span className="rounded-md bg-accent-soft px-1.5 py-0.5 text-[10px] font-bold text-accent">
+                    {ui === 'hi' ? 'Gemini पूरा वीडियो देखेगा' : 'Gemini will watch the whole video'}
+                  </span>
                 ) : (
                   <span
                     className={`rounded-md px-1.5 py-0.5 text-[10px] font-bold ${
@@ -309,7 +317,8 @@ export function HomeScreen() {
             {!start.isPending && canGenerate ? <ArrowRight className="h-4 w-4" /> : null}
           </button>
           <p className="mt-2 text-center text-[10.5px] text-muted">
-            {formatDuration(meta?.durationSec ?? DEMO_VIDEO.durationSec, ui)} · {mcqCount} MCQ · {notesLanguageLabel(notesLang, ui)}
+            {meta?.durationSec ? `${formatDuration(meta.durationSec, ui)} · ` : ''}
+            {mcqCount} MCQ · {notesLanguageLabel(notesLang, ui)}
           </p>
         </section>
 
@@ -343,26 +352,17 @@ export function HomeScreen() {
           )}
         </section>
 
-        {profile?.isAnonymous ? (
-          <Link to="/auth" className="card mt-4 flex items-center gap-3 p-3.5">
-            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-accent-soft text-accent">
-              <Sparkles className="h-4 w-4" />
-            </span>
-            <span className="min-w-0 flex-1">
-              <span className="block text-[13px] font-bold">{t(ui, 'home.signInSync')}</span>
-              <span className="block text-[11.5px] text-muted">{t(ui, 'home.signInSyncSub')}</span>
-            </span>
-            <ChevronRight className="h-4 w-4 text-muted" />
-          </Link>
-        ) : null}
-
-        {isMockMode ? (
-          <div className="mt-4 flex items-start gap-2.5 rounded-2xl border border-line bg-surface2/50 p-3">
+        {!hasKey ? (
+          <Link to="/profile" className="mt-4 flex items-start gap-2.5 rounded-2xl border border-accent/25 bg-accent-soft/50 p-3.5">
             <FlaskConical className="mt-0.5 h-4 w-4 shrink-0 text-accent" />
-            <p className="text-[11.5px] leading-relaxed text-muted">
-              <b className="text-ink">{t(ui, 'home.mock')}</b> — {t(ui, 'home.mockSub')}
-            </p>
-          </div>
+            <span className="min-w-0 flex-1">
+              <span className="block text-[11.5px] font-bold text-ink">
+                {t(ui, 'home.mock')} · {ui === 'hi' ? 'Gemini API key जोड़ें' : 'Add your Gemini API key'}
+              </span>
+              <span className="mt-0.5 block text-[11px] leading-relaxed text-muted">{t(ui, 'home.mockSub')}</span>
+            </span>
+            <ChevronRight className="mt-0.5 h-4 w-4 shrink-0 text-accent" />
+          </Link>
         ) : null}
 
         <section className="mt-6 mb-2">

@@ -382,7 +382,6 @@
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
   }
-
   body {
     font-size: 10.5pt;
   }
@@ -435,5 +434,22 @@
 
   .print-doc footer {
     padding: 4mm 0 0 !important;
+  }
+}
+
+/* Android WebView prints the live DOM; reinforce chrome hiding during print. */
+@media print {
+  body.nt-printing .print-toolbar,
+  body.nt-printing nav,
+  body.nt-printing .toaster {
+    display: none !important;
+  }
+  body.nt-printing {
+    background: #ffffff !important;
+  }
+  body.nt-printing .print-doc {
+    margin: 0 !important;
+    max-width: none !important;
+    box-shadow: none !important;
   }
 }

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { useMutation, useQuery } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import { useNavigate, useParams } from 'react-router-dom'
 import {
   ArrowLeft,
@@ -14,8 +14,7 @@ import {
 } from 'lucide-react'
 import { api } from '@/lib/api'
 import { copyText, shareContent } from '@/lib/clipboard'
-import { openDownload } from '@/lib/download'
-import { errorText, isErrorCode } from '@/lib/errors'
+import { errorText } from '@/lib/errors'
 import { formatDate, formatDuration, notesLanguageLabel } from '@/lib/format'
 import { t } from '@/lib/i18n'
 import { notesToText } from '@/lib/notesText'
@@ -25,7 +24,6 @@ import { toast } from '@/store/toasts'
 import { NotesView } from '@/components/NotesView'
 import { StickyPlayer, PlayerProvider, usePlayer } from '@/components/YouTubePlayer'
 import { Screen } from '@/components/Screen'
-import { Spinner } from '@/components/StateViews'
 import { ThemeButton } from '@/components/ThemeButton'
 
 export function NotesScreen() {
@@ -50,22 +48,7 @@ export function NotesScreen() {
   const record = notesQuery.data
   const notes = record?.data
 
-  const pdf = useMutation({
-    mutationFn: () => api.generatePdf(id),
-    onSuccess: (res) => {
-      if (res.url) {
-        openDownload(res.url)
-        toast(t(ui, 'toast.pdfReady'), 'success')
-      } else {
-        navigate(`/print/${id}`)
-      }
-    },
-    onError: (err) => {
-      toast(t(ui, 'toast.pdfFailed'), 'error')
-      // The server renderer is optional: fall back to the browser print route.
-      if (isErrorCode(err, 'PDF_FAILED')) navigate(`/print/${id}`)
-    }
-  })
+  const openPdf = () => navigate(`/print/${id}`)
 
   const share = async () => {
     if (!notes) return
@@ -139,8 +122,7 @@ export function NotesScreen() {
         onBack={() => navigate(-1)}
         onShare={() => void share()}
         onCopy={() => void copy()}
-        onPdf={() => pdf.mutate()}
-        pdfPending={pdf.isPending}
+        onPdf={openPdf}
       />
     </PlayerProvider>
   )
@@ -172,8 +154,7 @@ function NotesBody({
   onBack,
   onShare,
   onCopy,
-  onPdf,
-  pdfPending
+  onPdf
 }: {
   id: string
   notes: NotesData
@@ -187,7 +168,6 @@ function NotesBody({
   onShare: () => void
   onCopy: () => void
   onPdf: () => void
-  pdfPending: boolean
 }) {
   const ui = usePrefs((s) => s.uiLang)
   const navigate = useNavigate()
@@ -258,8 +238,8 @@ function NotesBody({
           </div>
 
           <div className="mt-3 grid grid-cols-3 gap-2">
-            <button className="btn btn-soft h-11 gap-1.5 px-2 text-[12px]" onClick={onPdf} disabled={pdfPending}>
-              {pdfPending ? <Spinner className="h-4 w-4" /> : <FileDown className="h-4 w-4" />}
+            <button className="btn btn-soft h-11 gap-1.5 px-2 text-[12px]" onClick={onPdf}>
+              <FileDown className="h-4 w-4" />
               {t(ui, 'notes.downloadPdf')}
             </button>
             <button className="btn btn-soft h-11 gap-1.5 px-2 text-[12px]" onClick={onCopy}>

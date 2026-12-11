@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useNavigate, useParams } from 'react-router-dom'
-import { ArrowLeft, Download, Printer } from 'lucide-react'
+import { ArrowLeft, Download } from 'lucide-react'
 import { api } from '@/lib/api'
-import { openDownload } from '@/lib/download'
 import { errorText } from '@/lib/errors'
 import { formatDate, formatDuration, formatTime, notesLanguageLabel, youtubeUrlAt } from '@/lib/format'
 import { t } from '@/lib/i18n'
 import { mcqAnswerLetter } from '@/lib/notesText'
+import { savePdf } from '@/lib/print'
 import { usePrefs } from '@/store/prefs'
 import { toast } from '@/store/toasts'
 import { Spinner } from '@/components/StateViews'
@@ -35,15 +35,11 @@ export function PrintScreen() {
   const record = notesQuery.data
   const notes = record?.data
 
-  const serverPdf = async () => {
+  const save = async () => {
     setDownloading(true)
     try {
-      const res = await api.generatePdf(id)
-      if (res.url) {
-        openDownload(res.url)
-      } else {
-        window.print()
-      }
+      window.scrollTo({ top: 0 })
+      await savePdf(notes?.title ? `NoteTube — ${notes.title.slice(0, 60)}` : undefined)
     } catch {
       toast(t(ui, 'toast.pdfFailed'), 'error')
     } finally {
@@ -84,12 +80,8 @@ export function PrintScreen() {
             <p className="text-[13px] font-bold leading-tight">{t(ui, 'print.title')}</p>
             <p className="truncate text-[10px] text-muted">{t(ui, 'print.hint')}</p>
           </div>
-          <button className="btn btn-soft h-9 gap-1.5 px-3 text-[11.5px]" onClick={() => void serverPdf()} disabled={downloading}>
+          <button className="btn btn-primary h-9 gap-1.5 px-3 text-[11.5px]" onClick={() => void save()} disabled={downloading}>
             {downloading ? <Spinner className="h-4 w-4" /> : <Download className="h-3.5 w-3.5" />}
-            {t(ui, 'common.download')}
-          </button>
-          <button className="btn btn-primary h-9 gap-1.5 px-3 text-[11.5px]" onClick={() => window.print()}>
-            <Printer className="h-3.5 w-3.5" />
             {t(ui, 'print.button')}
           </button>
         </div>

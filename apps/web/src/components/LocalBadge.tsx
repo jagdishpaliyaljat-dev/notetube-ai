@@ -1,0 +1,16 @@
+import { HardDrive } from 'lucide-react'
+import { t } from '@/lib/i18n'
+import { usePrefs } from '@/store/prefs'
+
+export function LocalBadge() {
+  const ui = usePrefs((s) => s.uiLang)
+  return (
+    <span
+      className="inline-flex items-center gap-1 rounded-full border border-line bg-surface px-2.5 py-1 text-[10px] font-bold text-muted"
+      title={ui === 'hi' ? 'सारा डेटा इसी फोन में रहता है' : 'All data stays on this device'}
+    >
+      <HardDrive className="h-3 w-3 text-good" />
+      {t(ui, 'common.local')}
+    </span>
+  )
+}

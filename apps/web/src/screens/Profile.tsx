@@ -1,34 +1,40 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { Link, useNavigate } from 'react-router-dom'
 import {
   BarChart3,
   BookOpen,
   Check,
   ChevronRight,
-  FlaskConical,
+  Eye,
+  EyeOff,
+  ExternalLink,
+  HardDrive,
   Info,
-  LogOut,
+  KeyRound,
   Moon,
   Shield,
+  ShieldCheck,
   Sparkles,
   Sun,
   Target,
-  Trash2,
-  User
+  Trash2
 } from 'lucide-react'
-import { api, isMockMode, resetMockData } from '@/lib/api'
+import { api, resetAllData } from '@/lib/api'
+import { errorText } from '@/lib/errors'
+import { validateApiKey } from '@/lib/gemini'
 import { t } from '@/lib/i18n'
+import { MODEL_OPTIONS, useSettings } from '@/lib/settings'
 import { applyTheme, usePrefs } from '@/store/prefs'
-import { useSession } from '@/store/session'
 import type { NotesLang, ThemePref, UiLang } from '@/lib/types'
-import { supabaseConfigured } from '@/lib/supabase'
 import { Header } from '@/components/Header'
 import { Screen } from '@/components/Screen'
 import { Segmented } from '@/components/Segmented'
 import { Sheet } from '@/components/Sheet'
+import { Spinner } from '@/components/StateViews'
 import { ThemeButton } from '@/components/ThemeButton'
 import { toast } from '@/store/toasts'
+
+type SheetKind = 'about' | 'privacy' | 'how' | 'clearKey' | 'clearAll'
 
 export function ProfileScreen() {
   const ui = usePrefs((s) => s.uiLang)
@@ -39,28 +45,91 @@ export function ProfileScreen() {
   const setNotesLang = usePrefs((s) => s.setNotesLang)
   const setTheme = usePrefs((s) => s.setTheme)
   const setTimer = usePrefs((s) => s.setTimer)
-  const profile = useSession((s) => s.profile)
-  const signOut = useSession((s) => s.signOut)
-  const [sheet, setSheet] = useState<'about' | 'privacy' | 'how' | 'reset' | null>(null)
-  const navigate = useNavigate()
+
+  const apiKey = useSettings((s) => s.apiKey)
+  const model = useSettings((s) => s.model)
+  const setApiKey = useSettings((s) => s.setApiKey)
+  const clearApiKey = useSettings((s) => s.clearApiKey)
+  const setModel = useSettings((s) => s.setModel)
+
+  const [sheet, setSheet] = useState<SheetKind | null>(null)
+  const [keyOpen, setKeyOpen] = useState(false)
+  const [keyDraft, setKeyDraft] = useState('')
+  const [showKey, setShowKey] = useState(false)
+  const [testing, setTesting] = useState(false)
+  const [test, setTest] = useState<{ ok: boolean; text: string } | null>(null)
+  const [clearing, setClearing] = useState(false)
 
   const statsQuery = useQuery({ queryKey: ['stats'], queryFn: () => api.getStats(), staleTime: 30_000 })
-  const quotaQuery = useQuery({ queryKey: ['quota'], queryFn: () => api.getQuota(), staleTime: 30_000 })
-
   const stats = statsQuery.data
-  const quota = quotaQuery.data
-  const usedPct = quota ? Math.min(100, Math.round((quota.used / Math.max(1, quota.limit)) * 100)) : 0
-  const signedIn = Boolean(profile && !profile.isAnonymous)
-  const initial = (profile?.displayName || profile?.email || 'N').slice(0, 1).toUpperCase()
+  const hasKey = apiKey.trim().length > 0
+  const masked = apiKey.length > 10 ? `${apiKey.slice(0, 4)}••••••${apiKey.slice(-4)}` : '••••••••'
 
   const changeTheme = (next: ThemePref) => {
     setTheme(next)
     applyTheme(next)
   }
 
-  const doReset = () => {
-    resetMockData()
-    window.location.reload()
+  const openEditor = () => {
+    setKeyDraft(apiKey)
+    setTest(null)
+    setKeyOpen(true)
+  }
+
+  const saveKey = () => {
+    const value = keyDraft.trim()
+    if (value.length < 12) {
+      setTest({ ok: false, text: ui === 'hi' ? 'Key बहुत छोटी लग रही है।' : 'That key looks too short.' })
+      return
+    }
+    setApiKey(value)
+    setKeyDraft('')
+    setKeyOpen(false)
+    setTest(null)
+    toast(ui === 'hi' ? 'API key इस डिवाइस में सेव हो गई' : 'API key saved on this device', 'success')
+  }
+
+  const testKey = async () => {
+    const value = (keyDraft || apiKey).trim()
+    if (!value) return
+    setTesting(true)
+    setTest(null)
+    try {
+      const result = await validateApiKey(value)
+      setTest({
+        ok: true,
+        text:
+          ui === 'hi'
+            ? `Key काम कर रही है · ${result.models.length} Gemini models उपलब्ध`
+            : `Key works · ${result.models.length} Gemini models available`
+      })
+    } catch (err) {
+      setTest({ ok: false, text: errorText(ui, err) })
+    } finally {
+      setTesting(false)
+    }
+  }
+
+  const removeKey = () => {
+    clearApiKey()
+    setKeyDraft('')
+    setTest(null)
+    setKeyOpen(false)
+    setSheet(null)
+    toast(ui === 'hi' ? 'API key हटा दी गई' : 'API key removed', 'info')
+  }
+
+  const clearEverything = async () => {
+    setClearing(true)
+    try {
+      await resetAllData()
+      clearApiKey()
+      usePrefs.persist.clearStorage()
+      window.location.reload()
+    } catch (err) {
+      toast(errorText(ui, err), 'error')
+      setClearing(false)
+    }
   }
 
   return (
@@ -70,33 +139,29 @@ export function ProfileScreen() {
         <h1 className="text-[26px] font-black tracking-tight">{t(ui, 'profile.title')}</h1>
 
         <section className="card mt-3 flex items-center gap-3 p-4">
-          {signedIn && profile?.avatarUrl ? (
-            <img src={profile.avatarUrl} alt="" className="h-14 w-14 shrink-0 rounded-full object-cover" />
-          ) : (
-            <span className="grid h-14 w-14 shrink-0 place-items-center rounded-full bg-gradient-to-br from-accent to-[color-mix(in_srgb,var(--c-accent)_60%,#1e1b4b)] text-xl font-black text-accent-ink">
-              {initial}
-            </span>
-          )}
+          <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-good-soft text-good">
+            <HardDrive className="h-5 w-5" />
+          </span>
           <div className="min-w-0 flex-1">
-            <p className="truncate text-[15px] font-extrabold">{signedIn ? profile?.displayName || t(ui, 'profile.title') : t(ui, 'profile.guest')}</p>
-            <p className="truncate text-[11.5px] text-muted">{signedIn ? profile?.email : t(ui, 'profile.guestSub')}</p>
-            <span className="mt-1.5 inline-flex items-center gap-1 rounded-full bg-surface2 px-2 py-0.5 text-[9.5px] font-extrabold uppercase tracking-wide text-muted">
-              {signedIn ? <Check className="h-2.5 w-2.5 text-good" /> : <User className="h-2.5 w-2.5" />}
-              {signedIn ? t(ui, 'auth.signIn') : t(ui, 'common.guest')}
-            </span>
+            <p className="text-[14px] font-extrabold">{ui === 'hi' ? 'इसी फोन में सेव' : 'Saved on this phone'}</p>
+            <p className="mt-0.5 text-[11px] leading-snug text-muted">
+              {ui === 'hi'
+                ? 'कोई अकाउंट नहीं, कोई क्लाउड नहीं। ऐप हटाने पर डेटा भी मिट जाएगा।'
+                : 'No account, no cloud. Uninstalling the app also removes your data.'}
+            </p>
           </div>
-          {!signedIn ? (
-            <Link to="/auth" className="btn btn-primary h-9 shrink-0 px-3 text-[11.5px]">
-              {t(ui, 'home.signIn')}
-            </Link>
-          ) : null}
+          <ShieldCheck className="h-5 w-5 shrink-0 text-good" />
         </section>
 
         <section className="card mt-2.5 grid grid-cols-3 divide-x divide-line">
           {[
             { icon: BookOpen, value: stats?.notes ?? 0, label: t(ui, 'profile.statsNotes') },
             { icon: Target, value: stats?.attempts ?? 0, label: t(ui, 'profile.statsAttempts') },
-            { icon: BarChart3, value: stats?.avgAccuracy === null || stats?.avgAccuracy === undefined ? '—' : `${stats.avgAccuracy}%`, label: t(ui, 'profile.statsAccuracy') }
+            {
+              icon: BarChart3,
+              value: stats?.avgAccuracy === null || stats?.avgAccuracy === undefined ? '—' : `${stats.avgAccuracy}%`,
+              label: t(ui, 'profile.statsAccuracy')
+            }
           ].map(({ icon: Icon, value, label }, i) => (
             <div key={i} className="px-2 py-3 text-center">
               <Icon className="mx-auto h-4 w-4 text-accent" />
@@ -106,25 +171,131 @@ export function ProfileScreen() {
           ))}
         </section>
 
-        <section className="mt-3 rounded-2xl border border-accent/20 bg-gradient-to-br from-accent-soft/80 to-surface p-3.5">
-          <div className="flex items-center justify-between gap-3">
-            <div className="flex items-center gap-2">
-              <span className="grid h-8 w-8 place-items-center rounded-xl bg-accent text-accent-ink">
-                <Sparkles className="h-4 w-4" />
-              </span>
-              <div>
-                <p className="text-[12.5px] font-extrabold">{t(ui, 'profile.quotaTitle')}</p>
-                <p className="text-[10.5px] text-muted">{quota ? t(ui, 'profile.quotaSub', { used: quota.used, limit: quota.limit }) : '—'}</p>
-              </div>
+        <h2 className="mb-2 mt-5 px-1 text-[11px] font-extrabold uppercase tracking-[0.1em] text-muted">
+          {ui === 'hi' ? 'AI सेटिंग्स' : 'AI settings'}
+        </h2>
+
+        <section className="rounded-2xl border border-accent/25 bg-gradient-to-br from-accent-soft/80 to-surface p-3.5">
+          <div className="flex items-center gap-2.5">
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-accent text-accent-ink">
+              <KeyRound className="h-4 w-4" />
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="text-[13px] font-extrabold">{ui === 'hi' ? 'आपकी Gemini API key' : 'Your Gemini API key'}</p>
+              <p className="mt-0.5 text-[10.5px] leading-snug text-muted">
+                {ui === 'hi'
+                  ? 'नोट्स आपकी खुद की key से सीधे Google पर बनते हैं।'
+                  : 'Notes are generated directly with Google using your own key.'}
+              </p>
             </div>
-            <span className="shrink-0 text-[11px] font-bold tabular-nums text-accent">
-              {quota ? `${quota.remaining} / ${quota.limit}` : '—'}
+            <span
+              className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-1 text-[9.5px] font-extrabold uppercase tracking-wide ${
+                hasKey ? 'bg-good-soft text-good' : 'bg-warn-soft text-warn'
+              }`}
+            >
+              {hasKey ? <Check className="h-2.5 w-2.5" /> : <Sparkles className="h-2.5 w-2.5" />}
+              {hasKey ? (ui === 'hi' ? 'जुड़ी है' : 'Connected') : ui === 'hi' ? 'डेमो' : 'Demo'}
             </span>
           </div>
-          <div className="mt-2.5 h-1.5 overflow-hidden rounded-full bg-black/10 dark:bg-white/10">
-            <div className="h-full rounded-full bg-accent transition-[width] duration-500" style={{ width: `${usedPct}%` }} />
+
+          {keyOpen ? (
+            <div className="mt-3 animate-fade-up">
+              <div className="relative">
+                <input
+                  id="gemini-key"
+                  type={showKey ? 'text' : 'password'}
+                  className="field pr-11 font-mono text-[12px]"
+                  placeholder="AQ… / AIza…"
+                  value={keyDraft}
+                  onChange={(e) => setKeyDraft(e.target.value)}
+                  autoCapitalize="off"
+                  autoCorrect="off"
+                  spellCheck={false}
+                  aria-label={ui === 'hi' ? 'Gemini API key' : 'Gemini API key'}
+                />
+                <button
+                  type="button"
+                  className="absolute right-1.5 top-1/2 grid h-8 w-8 -translate-y-1/2 place-items-center rounded-lg text-muted"
+                  onClick={() => setShowKey(!showKey)}
+                  aria-label={showKey ? 'Hide key' : 'Show key'}
+                >
+                  {showKey ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </button>
+              </div>
+              <div className="mt-2 flex gap-2">
+                <button className="btn btn-primary h-9 flex-1 text-[12px]" onClick={saveKey}>
+                  {t(ui, 'common.save')}
+                </button>
+                <button className="btn btn-soft h-9 flex-1 gap-1.5 text-[12px]" onClick={() => void testKey()} disabled={testing}>
+                  {testing ? <Spinner className="h-3.5 w-3.5" /> : <ShieldCheck className="h-3.5 w-3.5" />}
+                  {ui === 'hi' ? 'जाँचें' : 'Test'}
+                </button>
+                <button
+                  className="btn btn-ghost h-9 px-3 text-[12px]"
+                  onClick={() => {
+                    setKeyOpen(false)
+                    setKeyDraft('')
+                    setTest(null)
+                  }}
+                >
+                  {t(ui, 'common.cancel')}
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+              <span className="rounded-lg border border-line bg-surface px-2.5 py-1.5 font-mono text-[11.5px] text-muted">
+                {hasKey ? masked : ui === 'hi' ? 'अभी कोई key नहीं' : 'No key added yet'}
+              </span>
+              <button className="btn btn-primary h-8 px-3 text-[11.5px]" onClick={openEditor}>
+                {hasKey ? (ui === 'hi' ? 'बदलें' : 'Change') : ui === 'hi' ? 'Key जोड़ें' : 'Add key'}
+              </button>
+              {hasKey ? (
+                <>
+                  <button className="btn btn-soft h-8 px-3 text-[11.5px]" onClick={() => void testKey()} disabled={testing}>
+                    {testing ? <Spinner className="h-3 w-3" /> : null}
+                    {ui === 'hi' ? 'जाँचें' : 'Test'}
+                  </button>
+                  <button className="text-[11px] font-bold text-bad" onClick={() => setSheet('clearKey')}>
+                    {ui === 'hi' ? 'हटाएँ' : 'Remove'}
+                  </button>
+                </>
+              ) : null}
+            </div>
+          )}
+
+          {test ? (
+            <p className={`mt-2 text-[11px] font-semibold leading-snug ${test.ok ? 'text-good' : 'text-bad'}`} role="status">
+              {test.text}
+            </p>
+          ) : null}
+
+          <div className="mt-3 border-t border-line/70 pt-3">
+            <label className="mb-1 block text-[10.5px] font-bold uppercase tracking-wide text-muted" htmlFor="gemini-model">
+              {ui === 'hi' ? 'AI मॉडल' : 'AI model'}
+            </label>
+            <select id="gemini-model" className="field h-10 text-[12px]" value={model} onChange={(e) => setModel(e.target.value)}>
+              {MODEL_OPTIONS.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
           </div>
-          <p className="mt-1.5 text-[9.5px] font-medium text-muted">{t(ui, 'profile.quotaReset')}</p>
+
+          <p className="mt-2.5 text-[10px] leading-relaxed text-muted">
+            {ui === 'hi'
+              ? 'Key सिर्फ इस डिवाइस में रहती है। यह किसी NoteTube सर्वर पर नहीं जाती। फ्री key: '
+              : 'The key stays on this device and never goes to a NoteTube server. Free key: '}
+            <a
+              href="https://aistudio.google.com/app/apikey"
+              target="_blank"
+              rel="noreferrer"
+              className="font-bold text-accent underline decoration-accent/40 underline-offset-2"
+            >
+              Google AI Studio <ExternalLink className="inline h-3 w-3" />
+            </a>
+          </p>
         </section>
 
         <h2 className="mb-2 mt-5 px-1 text-[11px] font-extrabold uppercase tracking-[0.1em] text-muted">{t(ui, 'profile.settings')}</h2>
@@ -205,52 +376,57 @@ export function ProfileScreen() {
         <div className="card divide-y divide-line/70">
           <Row icon={Info} label={t(ui, 'profile.howNotes')} onClick={() => setSheet('how')} />
           <Row icon={Shield} label={t(ui, 'profile.privacy')} onClick={() => setSheet('privacy')} />
-          <Row icon={FlaskConical} label={t(ui, 'profile.mode')} value={isMockMode ? t(ui, 'profile.modeMock') : t(ui, 'profile.modeLive')} />
-          <Row icon={Info} label={t(ui, 'profile.version')} value="1.0.0" />
+          <Row icon={HardDrive} label={t(ui, 'profile.mode')} value={hasKey ? t(ui, 'profile.modeLive') : t(ui, 'profile.modeMock')} />
+          <Row icon={Info} label={t(ui, 'profile.version')} value="1.3.0" />
         </div>
 
-        {isMockMode ? (
-          <button className="btn btn-ghost mt-3 w-full gap-2 text-[12px] text-muted" onClick={() => setSheet('reset')}>
-            <Trash2 className="h-3.5 w-3.5" />
-            {ui === 'hi' ? 'डेमो डेटा रीसेट करें' : 'Reset demo data'}
-          </button>
-        ) : null}
-
-        {signedIn ? (
-          <button
-            className="btn btn-soft mt-3 w-full gap-2 text-[13px] text-bad"
-            onClick={async () => {
-              await signOut()
-              toast(t(ui, 'auth.guest'), 'info')
-              navigate('/')
-            }}
-          >
-            <LogOut className="h-4 w-4" /> {t(ui, 'auth.signOut')}
-          </button>
-        ) : supabaseConfigured ? (
-          <Link to="/auth" className="btn btn-outline mt-3 w-full text-[13px]">
-            {t(ui, 'profile.signInCta')}
-          </Link>
-        ) : null}
+        <button className="btn btn-ghost mt-3 w-full gap-2 text-[12px] text-muted" onClick={() => setSheet('clearAll')}>
+          <Trash2 className="h-3.5 w-3.5" />
+          {ui === 'hi' ? 'सारा डेटा मिटाएँ' : 'Erase all data'}
+        </button>
 
         <p className="mt-6 text-center text-[10px] leading-relaxed text-muted">
-          NoteTube AI · {ui === 'hi' ? 'पढ़ाई के लिए बना' : 'built for studying'} · {new Date().getFullYear()}
+          NoteTube AI · {ui === 'hi' ? 'आपके फोन में, आपकी key से' : 'on your phone, with your key'} · {new Date().getFullYear()}
         </p>
       </Screen>
 
       <Sheet
         open={Boolean(sheet)}
         onClose={() => setSheet(null)}
-        title={sheet === 'privacy' ? t(ui, 'profile.privacy') : sheet === 'how' ? t(ui, 'profile.howNotes') : sheet === 'reset' ? (ui === 'hi' ? 'डेमो डेटा रीसेट करें' : 'Reset demo data') : t(ui, 'profile.about')}
+        title={
+          sheet === 'privacy'
+            ? t(ui, 'profile.privacy')
+            : sheet === 'how'
+              ? t(ui, 'profile.howNotes')
+              : sheet === 'clearKey'
+                ? ui === 'hi'
+                  ? 'API key हटाएँ'
+                  : 'Remove API key'
+                : sheet === 'clearAll'
+                  ? ui === 'hi'
+                    ? 'सारा डेटा मिटाएँ'
+                    : 'Erase all data'
+                  : t(ui, 'profile.about')
+        }
         closeLabel={t(ui, 'a11y.close')}
         footer={
-          sheet === 'reset' ? (
+          sheet === 'clearKey' ? (
             <>
               <button className="btn btn-soft flex-1" onClick={() => setSheet(null)}>
                 {t(ui, 'common.cancel')}
               </button>
-              <button className="btn btn-primary flex-1 bg-bad shadow-none" onClick={doReset}>
-                {t(ui, 'common.delete')}
+              <button className="btn btn-primary flex-1 bg-bad shadow-none" onClick={removeKey}>
+                {ui === 'hi' ? 'हटाएँ' : 'Remove'}
+              </button>
+            </>
+          ) : sheet === 'clearAll' ? (
+            <>
+              <button className="btn btn-soft flex-1" onClick={() => setSheet(null)} disabled={clearing}>
+                {t(ui, 'common.cancel')}
+              </button>
+              <button className="btn btn-primary flex-1 gap-1.5 bg-bad shadow-none" onClick={() => void clearEverything()} disabled={clearing}>
+                {clearing ? <Spinner className="h-4 w-4" /> : <Trash2 className="h-4 w-4" />}
+                {ui === 'hi' ? 'सब मिटाएँ' : 'Erase everything'}
               </button>
             </>
           ) : (
@@ -260,25 +436,69 @@ export function ProfileScreen() {
           )
         }
       >
-        {sheet === 'reset' ? (
-          <p>{ui === 'hi' ? 'सारे डेमो नोट्स, प्रयास और लिमिट रीसेट हो जाएँगे।' : 'All demo notes, attempts and daily usage will be cleared.'}</p>
+        {sheet === 'clearKey' ? (
+          <p className="text-[13px] leading-relaxed">
+            {ui === 'hi'
+              ? 'key इस फोन से हट जाएगी। नोट्स और MCQs सुरक्षित रहेंगे, लेकिन नए नोट्स बनाने के लिए दोबारा key जोड़नी होगी।'
+              : 'The key will be removed from this phone. Your notes and MCQs stay, but you will need a key to generate new notes.'}
+          </p>
+        ) : sheet === 'clearAll' ? (
+          <div className="space-y-2 text-[13px] leading-relaxed">
+            <p>
+              {ui === 'hi'
+                ? 'इस फोन से सारे नोट्स, MCQs के प्रयास, सेटिंग्स और Gemini API key हमेशा के लिए मिट जाएँगे।'
+                : 'All notes, MCQ attempts, settings and your Gemini API key will be permanently removed from this phone.'}
+            </p>
+            <p className="font-semibold text-bad">
+              {ui === 'hi' ? 'यह वापस नहीं आएगा। कोई क्लाउड बैकअप नहीं है।' : 'This cannot be undone. There is no cloud backup.'}
+            </p>
+          </div>
         ) : sheet === 'privacy' ? (
           <div className="space-y-2 text-[13px] leading-relaxed">
-            <p>{ui === 'hi' ? 'हम सिर्फ़ आपका ईमेल (साइन इन पर) और आपके बनाए नोट्स सेव करते हैं। AI नोट्स बनाने के लिए वीडियो का ट्रांसक्रिप्ट प्रोसेसर को भेजा जाता है।' : 'We store only your email (if you sign in) and the notes you create. To generate notes, the video transcript is sent to the configured AI provider.'}</p>
-            <p>{ui === 'hi' ? 'आपकी API keys सिर्फ़ सर्वर पर रहती हैं, ब्राउज़र में कभी नहीं।' : 'API keys live only on the server and are never shipped to the browser.'}</p>
-            <p>{ui === 'hi' ? 'कोई भी नोट आपकी लाइब्रेरी से डिलीट किया जा सकता है।' : 'Any note can be deleted from your library at any time.'}</p>
+            <p>
+              {ui === 'hi'
+                ? 'सारे नोट्स, MCQs, प्रयास, सेटिंग्स और API key सिर्फ इस डिवाइस में (IndexedDB / localStorage) सेव होते हैं।'
+                : 'All notes, MCQs, attempts, settings and your API key are stored only on this device (IndexedDB / localStorage).'}
+            </p>
+            <p>
+              {ui === 'hi'
+                ? 'नोट्स बनाते समय YouTube लिंक और आपकी key सीधे Google Gemini को जाते हैं। बीच में NoteTube का कोई सर्वर नहीं है।'
+                : 'When generating, the YouTube link and your key go directly to Google Gemini. There is no NoteTube server in between.'}
+            </p>
+            <p>
+              {ui === 'hi'
+                ? 'ऐप अनइंस्टॉल करने या फोन का डेटा साफ करने पर सब कुछ मिट जाएगा — कृपया ज़रूरी PDF सेव कर लें।'
+                : 'Uninstalling the app or clearing phone data removes everything — save important PDFs first.'}
+            </p>
           </div>
         ) : sheet === 'how' ? (
           <div className="space-y-2.5 text-[13px] leading-relaxed">
-            <p>{ui === 'hi' ? '1. YouTube कैप्शन या AI ऑडियो लेयर से ट्रांसक्रिप्ट निकाला जाता है।' : '1. We pull the transcript from YouTube captions or an AI audio layer.'}</p>
-            <p>{ui === 'hi' ? '2. लंबे वीडियो टाइमस्टैम्प वाले हिस्सों में बाँटे जाते हैं।' : '2. Long videos are split into timestamped chunks.'}</p>
-            <p>{ui === 'hi' ? '3. हर हिस्से से नोट्स, परिभाषाएँ, फ़ॉर्मूले और “याद रखो” बनते हैं।' : '3. Each chunk produces notes, definitions, formulas and “Yaad Rakho” points.'}</p>
-            <p>{ui === 'hi' ? '4. आखिर में MCQ और PDF जुड़ते हैं।' : '4. Finally the MCQs and PDF are assembled.'}</p>
+            <p>
+              {ui === 'hi'
+                ? '1. YouTube लिंक सीधे Gemini को भेजा जाता है — AI पूरा वीडियो देखता है, ट्रांसक्रिप्ट अलग से लाने की ज़रूरत नहीं।'
+                : '1. The YouTube link goes straight to Gemini — the model watches the video, so no separate transcript step.'}
+            </p>
+            <p>
+              {ui === 'hi'
+                ? '2. AI हर टॉपिक का सही टाइमस्टैम्प, परिभाषाएँ, फ़ॉर्मूले और “याद रखो” बिंदु निकालता है।'
+                : '2. The AI extracts true topic timestamps, definitions, formulas and “Yaad Rakho” points.'}
+            </p>
+            <p>
+              {ui === 'hi'
+                ? '3. वीडियो में पूछे गए सवाल Q&A बनते हैं; AI अपने सवाल नहीं जोड़ता।'
+                : '3. Questions actually asked in the video become Q&A blocks; the AI never invents its own.'}
+            </p>
+            <p>
+              {ui === 'hi'
+                ? '4. MCQ, क्विक रिवीज़न और A4 PDF उसी डिवाइस पर तैयार होते हैं।'
+                : '4. MCQs, quick revision and the A4 PDF are prepared on the same device.'}
+            </p>
           </div>
         ) : (
           <div className="space-y-2 text-[13px] leading-relaxed">
-            <p>{t(ui, 'home.mockSub')}</p>
-            <p className="text-[11px] text-muted">NoteTube AI v1.0 · React + Supabase + Gemini-compatible AI</p>
+            <p className="font-bold">{t(ui, 'brand.name')} · 1.3.0</p>
+            <p>{ui === 'hi' ? 'YouTube से स्टडी नोट्स — आपके फोन में, आपकी खुद की Gemini key से।' : 'YouTube study notes — on your phone, with your own Gemini key.'}</p>
+            <p className="text-[11px] text-muted">React + Vite + Capacitor · local-first · no cloud database</p>
           </div>
         )}
       </Sheet>

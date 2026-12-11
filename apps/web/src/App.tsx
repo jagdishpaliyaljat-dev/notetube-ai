@@ -3,7 +3,6 @@ import { Link, Route, Routes, useLocation } from 'react-router-dom'
 import { WifiOff } from 'lucide-react'
 import { t } from '@/lib/i18n'
 import { applyTheme, usePrefs } from '@/store/prefs'
-import { useSession } from '@/store/session'
 import { BottomNav } from '@/components/BottomNav'
 import { Toaster } from '@/components/Toaster'
 import { HomeScreen } from '@/screens/Home'
@@ -12,7 +11,6 @@ import { NotesScreen } from '@/screens/Notes'
 import { PracticeScreen } from '@/screens/Practice'
 import { ResultScreen } from '@/screens/Result'
 import { LibraryScreen } from '@/screens/Library'
-import { AuthCallbackScreen, AuthScreen } from '@/screens/Auth'
 import { ProfileScreen } from '@/screens/Profile'
 import { PrintScreen } from '@/screens/Print'
 
@@ -86,11 +84,6 @@ function NotFound() {
 export default function App() {
   const theme = usePrefs((s) => s.theme)
   const uiLang = usePrefs((s) => s.uiLang)
-  const init = useSession((s) => s.init)
-
-  useEffect(() => {
-    void init()
-  }, [init])
 
   useEffect(() => {
     applyTheme(theme)
@@ -139,8 +132,6 @@ export default function App() {
         <Route path="/notes/:id" element={<NotesScreen />} />
         <Route path="/practice/:id" element={<PracticeScreen />} />
         <Route path="/result/:attemptId" element={<ResultScreen />} />
-        <Route path="/auth" element={<AuthScreen />} />
-        <Route path="/auth/callback" element={<AuthCallbackScreen />} />
         <Route path="/print/:id" element={<PrintScreen />} />
         <Route path="*" element={<NotFound />} />
       </Routes>

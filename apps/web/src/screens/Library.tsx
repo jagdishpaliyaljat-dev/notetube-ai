@@ -1,18 +1,16 @@
 import { useMemo, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate } from 'react-router-dom'
-import { BookOpen, ChevronRight, Cloud, Library, Search, Trash2, X } from 'lucide-react'
+import { BookOpen, ChevronRight, Library, Search, Trash2, X } from 'lucide-react'
 import { api } from '@/lib/api'
 import { errorText } from '@/lib/errors'
 import { notesLanguageLabel, relativeDate } from '@/lib/format'
 import { t } from '@/lib/i18n'
 import type { NotesLang } from '@/lib/types'
-import { supabaseConfigured } from '@/lib/supabase'
 import { usePrefs } from '@/store/prefs'
-import { useSession } from '@/store/session'
 import { toast } from '@/store/toasts'
 import { Header } from '@/components/Header'
-import { QuotaPill } from '@/components/QuotaPill'
+import { LocalBadge } from '@/components/LocalBadge'
 import { ThemeButton } from '@/components/ThemeButton'
 import { Thumb } from '@/components/Thumb'
 import { Sheet } from '@/components/Sheet'
@@ -23,7 +21,6 @@ type LangFilter = 'all' | NotesLang
 
 export function LibraryScreen() {
   const ui = usePrefs((s) => s.uiLang)
-  const profile = useSession((s) => s.profile)
   const navigate = useNavigate()
   const qc = useQueryClient()
   const [query, setQuery] = useState('')
@@ -76,7 +73,7 @@ export function LibraryScreen() {
       <Header
         right={
           <>
-            <QuotaPill compact />
+            <LocalBadge />
             <ThemeButton />
           </>
         }
@@ -113,19 +110,6 @@ export function LibraryScreen() {
             {t(ui, 'library.items', { n: filtered.length })}
           </span>
         </div>
-
-        {profile?.isAnonymous && supabaseConfigured ? (
-          <Link to="/auth" className="card mt-3 flex items-center gap-3 p-3">
-            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-accent-soft text-accent">
-              <Cloud className="h-4 w-4" />
-            </span>
-            <span className="min-w-0 flex-1">
-              <span className="block text-[12.5px] font-bold">{t(ui, 'library.syncTitle')}</span>
-              <span className="block text-[11px] leading-snug text-muted">{t(ui, 'library.syncBody')}</span>
-            </span>
-            <span className="shrink-0 text-[11.5px] font-bold text-accent">{t(ui, 'library.syncCta')}</span>
-          </Link>
-        ) : null}
 
         {notesQuery.isLoading ? (
           <div className="mt-4 space-y-2">

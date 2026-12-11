@@ -1,6 +1,6 @@
-import { beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { beforeAll, describe, expect, it } from 'vitest'
 
-/** Minimal localStorage so the real mock API can run under Node. */
+/** Minimal localStorage so the local API and settings store can run under Node. */
 class MemoryStorage implements Storage {
   private data = new Map<string, string>()
 
@@ -32,24 +32,21 @@ class MemoryStorage implements Storage {
 type ApiModule = typeof import('./api')
 
 let api: ApiModule['api']
+let resetAllData: ApiModule['resetAllData']
 
 beforeAll(async () => {
   Object.defineProperty(globalThis, 'localStorage', {
     value: new MemoryStorage(),
     configurable: true
   })
-  ;({ api } = await import('./api'))
+  ;({ api, resetAllData } = await import('./api'))
 })
 
-beforeEach(() => {
-  localStorage.clear()
-})
-
-describe('mock API contract', () => {
-  it('seeds the demo note and falls back to browser print for PDFs', async () => {
+describe('local API contract', () => {
+  it('seeds one demo note on first use', async () => {
     const notes = await api.listNotes()
     expect(notes[0]?.id).toBe('mock_seed_photosynthesis')
-    await expect(api.generatePdf(notes[0].id)).resolves.toEqual({ url: null, usePrint: true })
+    await expect(api.getNotes(notes[0].id)).resolves.toMatchObject({ origin: 'local' })
   })
 
   it('returns the cached demo note instead of starting a new job', async () => {
@@ -61,14 +58,39 @@ describe('mock API contract', () => {
     expect(res).toEqual({ notesId: 'mock_seed_photosynthesis' })
   })
 
-  it('consumes one quota unit when starting a new job', async () => {
+  it('runs the demo job and can cancel it', async () => {
     const res = await api.startGeneration({
       videoId: 'dQw4w9WgXcQ',
       url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
       options: { language: 'hi', style: 'short', mcqCount: 20 }
     })
     expect(res.jobId).toBeTruthy()
-    const quota = await api.getQuota()
-    expect(quota).toMatchObject({ limit: 3, used: 1, remaining: 2 })
+    const job = await api.getJob(res.jobId as string)
+    expect(job.status).toBe('running')
+    const cancelled = await api.cancelJob(res.jobId as string)
+    expect(cancelled.status).toBe('cancelled')
+  })
+
+  it('stores attempts and computes stats on the device', async () => {
+    const saved = await api.saveAttempt({
+      notesId: 'mock_seed_photosynthesis',
+      score: 8,
+      total: 10,
+      answers: [],
+      wrong: [1, 4],
+      durationSec: 120,
+      createdAt: new Date().toISOString()
+    })
+    expect(saved.id).toBeTruthy()
+    expect(await api.listAttempts()).toHaveLength(1)
+    const stats = await api.getStats()
+    expect(stats.attempts).toBe(1)
+    expect(stats.avgAccuracy).toBe(80)
+  })
+
+  it('erases device data without reseeding the demo library', async () => {
+    await resetAllData()
+    expect(await api.listNotes()).toEqual([])
+    expect(await api.listAttempts()).toEqual([])
   })
 })

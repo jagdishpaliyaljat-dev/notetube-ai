@@ -7,6 +7,10 @@ dist/
 apps/web/dist/
 *.tsbuildinfo
 
+# stray Capacitor project generated from the repo root (canonical: apps/web/android)
+/android/
+/capacitor.config.ts
+
 # env / secrets
 .env
 .env.*

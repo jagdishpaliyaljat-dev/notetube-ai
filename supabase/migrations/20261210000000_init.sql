@@ -403,7 +403,7 @@ security definer
 set search_path = public
 as $$
 declare
-  v_limit constant integer := 3;
+  v_limit constant integer := 99999;
   v_used  integer;
   v_day   date := (now() at time zone 'utc')::date;
 begin

@@ -1,256 +1,81 @@
 # Deploy
 
-Production checklist for NoteTube AI: Supabase schema + functions, AI secrets, background
-worker, frontend hosting and smoke tests.
+NoteTube AI has no backend. A deploy is a static build plus, optionally, an Android APK.
+There are no server secrets and no database migration step.
 
-## 1. Database
-
-```bash
-npx supabase link --project-ref <project-ref>
-npx supabase db push
-```
-
-This applies `supabase/migrations/20261210000000_init.sql`:
-
-- `profiles` + auth triggers
-- `videos` (shared transcript cache), `notes_cache`, `notes`
-- `attempts` (MCQ history), `jobs`, `job_chunks`, `usage_daily`
-- RLS policies for every user table
-- quota RPCs (`get_generation_quota`, `consume_generation_quota_for`,
-  `refund_generation_quota_for`)
-- private `pdfs` bucket + owner-only storage policies
-
-Re-running the migration is safe for the initial schema (`if not exists` /
-`drop policy if exists`). For later changes, add new migration files — never edit an
-applied migration.
-
-### Verify RLS
-
-The browser uses only the anon key. It can:
-
-- read/update its own `profiles` row
-- read/delete its own `notes` (writes happen only in Edge Functions)
-- read/insert/delete its own `attempts`
-- read its own `jobs` and `usage_daily` rows
-- read `videos` metadata/transcript cache
-- call `get_generation_quota()` (read-only, auth.uid-scoped)
-
-It cannot read `job_chunks` or `notes_cache`, and cannot insert/update notes, write jobs,
-videos or usage rows, or mutate quota directly; those are service-role only.
-
-## 2. Auth
-
-Remote environment:
-
-1. Enable **Anonymous sign-ins**.
-2. Enable **Manual identity linking** (required for guest → Google upgrade).
-3. Set **Site URL** to the production origin.
-4. Add `<origin>/auth/callback` to Redirect URLs (plus localhost for dev).
-5. Google provider redirect URI: `https://<project-ref>.supabase.co/auth/v1/callback`.
-6. Configure custom SMTP for email confirmation / magic links before real traffic (the
-   built-in SMTP is rate-limited).
-
-## 3. Secrets
-
-```bash
-npx supabase secrets set --env-file supabase/.env
-```
-
-At minimum:
-
-```bash
-GEMINI_API_KEY=...
-APP_ORIGIN=https://your-domain.example
-CRON_SECRET=<long-random>
-```
-
-Production notes:
-
-- `APP_ORIGIN` must be the exact frontend origin; `*` is only acceptable while developing.
-- Use a separate Gemini project/key for production and set per-key quotas in Google Cloud.
-- Rotate `CRON_SECRET` by updating the Supabase secret and the cron job definition together.
-- Never put `SUPABASE_SERVICE_ROLE_KEY`, `GEMINI_API_KEY` or `AI_API_KEY` in Vite env.
-
-## 4. Functions
-
-```bash
-npx supabase functions deploy
-```
-
-Functions and behaviour:
-
-| Function | Auth | Work |
-| --- | --- | --- |
-| `yt-meta` | user JWT | validate URL, fetch title/channel/duration/captions |
-| `generate-start` | user JWT | cache lookup, quota consume, create job |
-| `generate-status` | user JWT | snapshot only |
-| `generate-tick` | user JWT | one resumable unit of work |
-| `generate-cancel` | user JWT | cancel + refund if unfinished |
-| `pdf` | user JWT | render/upload/cache A4 PDF, signed URL |
-| `cron-worker` | `x-cron-secret` | tick idle jobs after the tab closes |
-
-`supabase/config.toml` holds the per-function `verify_jwt` flags. Deploying with
-`--no-verify-jwt` is only needed if you deploy `cron-worker` individually.
-
-### Edge timeout budget
-
-Supabase free Edge Functions time out around **150 seconds**. The pipeline is designed so
-each `generate-tick` / `cron-worker` invocation performs **at most one AI call**:
-
-1. transcript (captions fetch or one Gemini transcript call)
-2. one notes chunk per tick
-3. summary
-4. MCQs
-5. final insert
-
-A video is resumable across ticks; `job_chunks` stores the planned section offsets and
-`jobs.locked_at` prevents two workers from processing the same job concurrently.
-
-## 5. Background worker (pg_cron)
-
-Without a worker, jobs progress only while the Processing screen is open. The worker keeps
-long lectures moving when the browser tab closes.
-
-Enable the extensions (Dashboard → Database → Extensions, or SQL):
-
-```sql
-create extension if not exists pg_cron with schema extensions;
-create extension if not exists pg_net with schema extensions;
-```
-
-Schedule a once-a-minute call:
-
-```sql
-select cron.schedule(
-  'notetube-worker',
-  '* * * * *',
-  $$
-  select net.http_post(
-    url := 'https://<project-ref>.supabase.co/functions/v1/cron-worker',
-    headers := jsonb_build_object(
-      'Content-Type', 'application/json',
-      'x-cron-secret', '<CRON_SECRET>'
-    ),
-    body := '{}'::jsonb,
-    timeout_milliseconds := 5000
-  );
-  $$
-);
-```
-
-Useful commands:
-
-```sql
-select jobid, jobname, schedule, active from cron.job;
-select * from cron.job_run_details order by start_time desc limit 20;
-select cron.unschedule('notetube-worker');
-```
-
-Notes:
-
-- `pg_net` is asynchronous; the HTTP request may outlive the 5 s statement timeout.
-- `cron-worker` only picks jobs idle for 3 minutes and claims them with a 3-minute lease, so
-  overlapping invocations and a foreground tab are safe.
-- `CRON_BATCH_SIZE` (default 1, max 3) controls how many idle jobs one invocation advances.
-- On Supabase free tier, keep an eye on function invocations and Gemini quota. One long
-  video can need several ticks; a 2–3 hour lecture may need 8–20 AI calls depending on
-  chunk size and MCQ count.
-- If you do not want a worker, skip this section — foreground ticking still works.
-
-## 6. Frontend hosting
-
-Build:
+## 1. Web / PWA
 
 ```bash
 pnpm install --frozen-lockfile
 pnpm build
+# output: apps/web/dist
 ```
 
-Output: `apps/web/dist`.
+Host `apps/web/dist` on any static host. The app works with no environment variables.
 
-Set the production env before building (hosting dashboard or
-`apps/web/.env.production`):
+Recommendations:
 
-```bash
-VITE_SUPABASE_URL=https://<project-ref>.supabase.co
-VITE_SUPABASE_ANON_KEY=<anon/publishable key>
-```
-
-All three hosts use the repo root so pnpm can resolve the workspace and lockfile:
-
-### Vercel
-
-- Framework preset: **Vite** (or Other)
-- Root directory: repository root
-- Install command: `pnpm install --frozen-lockfile`
-- Build command: `pnpm --filter @notetube/web build`
-- Output directory: `apps/web/dist`
-- Add the env vars above.
-- SPA rewrite in `vercel.json` at the repo root:
-  ```json
-  { "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }] }
-  ```
-
-### Netlify
-
-- Base directory: repository root
-- Build command: `pnpm --filter @notetube/web build`
-- Publish directory: `apps/web/dist`
-- SPA redirect in `netlify.toml`:
-  ```toml
-  [[redirects]]
-    from = "/*"
-    to = "/index.html"
-    status = 200
-  ```
+- **HTTPS only** (needed for IndexedDB persistence, clipboard and the service worker).
+- Cache hashed `/assets/*` immutably; serve `index.html` with `no-cache`.
+- The service worker (`public/sw.js`) caches the app shell for offline reading of saved
+  notes. It never caches Gemini or YouTube requests.
+- Do not add a `Content-Security-Policy` that blocks
+  `https://generativelanguage.googleapis.com`; generation is a direct browser request.
 
 ### Cloudflare Pages
 
-- Root directory: repository root
-- Build command: `pnpm --filter @notetube/web build`
-- Build output: `apps/web/dist`
-- Add `apps/web/public/_redirects` with `/* /index.html 200` (Vite copies it to `dist`).
+| Setting | Value |
+| --- | --- |
+| Build command | `pnpm build` |
+| Output directory | `apps/web/dist` |
+| Node version | 24 |
+| Env vars | none |
 
-### PWA
+### Netlify / Vercel
 
-`apps/web/public/sw.js` is a small hand-written service worker (app shell + runtime cache).
-It is registered **only in production**, and it does not cache Supabase API/function
-responses. `public/manifest.webmanifest` and the icons are static assets.
+Same build command and output directory. Add an SPA rewrite so `/notes/:id`, `/practice/:id`
+and `/print/:id` resolve to `index.html`.
 
-After deploying a new build, bump the cache name in `public/sw.js` to invalidate old slices.
+## 2. Android APK
 
-## 7. Post-deploy smoke test
+`.github/workflows/android.yml` builds a debug APK on every push to `main` and uploads it as
+the `NoteTube-AI-debug-apk` artifact. JDK 21 + Android SDK 37 are required, which is why the
+build runs in Actions rather than on a phone.
 
-1. Open the site in a private window → anonymous session is created.
-2. Paste a public captioned video → metadata card appears.
-3. Generate 10 MCQs → Processing completes without a 429/timeout.
-4. Open Notes → click a timestamp → YouTube seeks.
-5. Practice → submit, see feedback, finish → Result → retry wrong.
-6. Library → note persists after reload; delete works.
-7. PDF → signed URL downloads; open it, check Devanagari + clickable timestamps.
-8. Exhaust the 3/day quota → localized `QUOTA_EXCEEDED` message.
-9. Try a private/live/age-restricted link → localized error, no quota consumed.
-10. Close the Processing tab mid-job, wait 3–4 minutes → job finishes via cron; Library
-    shows the note.
+Release steps:
 
-## 8. Operations
+1. Bump the version in **both** places:
+   - `apps/web/package.json` (`version`)
+   - `apps/web/android/app/build.gradle` (`versionCode` + 1, `versionName`)
+2. Push to `main`; wait for the workflow.
+3. Download the artifact and install it:
 
-- **Logs**: Dashboard → Edge Functions → Logs; filter `AI_FAILED`, `PDF_FAILED`,
-  `NO_TRANSCRIPT`, `RATE_LIMITED`.
-- **Quota**: `select * from usage_daily order by day desc limit 20;`
-- **Jobs**: `select id, user_id, status, stage, progress, attempts, error_message, updated_at from jobs order by created_at desc limit 50;`
-- **Stuck jobs**: rows with `locked_at` older than 3 minutes are reclaimable; `cron-worker`
-  handles them automatically. Jobs older than 2 hours fail with a friendly message and
-  refund quota if no note was produced.
-- **Cache**: `videos` caches transcripts forever; `notes_cache` is shared by
-  `(video_id, language, style, mcq_count)`. Delete a cache row to force regeneration.
-- **PDF cache**: files live at `pdfs/<user-id>/<notes-id>-<updated-at>.pdf`; re-rendering
-  the same notes revision reuses the signed URL.
+   ```bash
+   adb install -r app-debug.apk
+   ```
 
-## 9. Rollback
+4. Attach the APK to the GitHub release.
 
-- Frontend: redeploy the previous build (Vercel/Netlify keep immutable deployments).
-- Functions: redeploy the previous commit (`npx supabase functions deploy`).
-- Database: do not edit applied migrations. Write a new forward migration for fixes.
-- If an AI provider is failing, set `AI_PROVIDER` / `AI_FALLBACK_PROVIDER` secrets and
-  redeploy; no code change is needed for OpenRouter/OpenAI-compatible gateways.
+The debug APK is sideloadable, not Play Store-signed. If you later need a store build, add a
+signing keystore to CI secrets and a `bundleRelease` step; never commit the keystore.
+
+## 3. Data and privacy
+
+- There is no data migration, backup or sync. Notes and keys stay in the WebView's
+  IndexedDB / localStorage on each device.
+- Uninstalling the app or clearing app storage deletes everything.
+- The Gemini key is entered by the user at runtime; it is never baked into the build.
+- Verify before release: `grep -r "AQ\." apps/web/dist` should not find a real key.
+
+## 4. Rollback
+
+- Web: redeploy the previous `dist` (or revert the commit and rebuild).
+- Android: reinstall the previous APK with `adb install -r`. Local data survives an
+  in-place downgrade only if the storage schema is unchanged; keep `localdb` keys stable.
+- Because there is no server, there is no backend rollback.
+
+## 5. Legacy Supabase folder
+
+`supabase/` is the earlier server prototype. It is not deployed and the app does not call
+it. Leave it for reference or remove it in a separate cleanup commit; deploying it is not
+required for any feature.

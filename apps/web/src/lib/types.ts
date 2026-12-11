@@ -15,6 +15,7 @@ export type ErrorCode =
   | 'AI_FAILED'
   | 'PDF_FAILED'
   | 'AUTH_REQUIRED'
+  | 'API_KEY_INVALID'
   | 'NETWORK'
   | 'UNKNOWN'
 
@@ -30,7 +31,7 @@ export class AppError extends Error {
 export function toAppError(err: unknown): AppError {
   if (err instanceof AppError) return err
   const msg = err instanceof Error ? err.message : String(err ?? '')
-  const known = /INVALID_URL|NOT_YOUTUBE|PRIVATE_VIDEO|LIVE_STREAM|UNAVAILABLE|NO_TRANSCRIPT|QUOTA_EXCEEDED|RATE_LIMITED|AI_FAILED|PDF_FAILED|AUTH_REQUIRED/.exec(msg)
+  const known = /INVALID_URL|NOT_YOUTUBE|PRIVATE_VIDEO|LIVE_STREAM|UNAVAILABLE|NO_TRANSCRIPT|QUOTA_EXCEEDED|RATE_LIMITED|AI_FAILED|PDF_FAILED|AUTH_REQUIRED|API_KEY_INVALID/.exec(msg)
   if (known) return new AppError(known[0] as ErrorCode, msg)
   if (/fetch|network|Failed to send|Load failed|offline/i.test(msg)) return new AppError('NETWORK', msg)
   return new AppError('UNKNOWN', msg)
