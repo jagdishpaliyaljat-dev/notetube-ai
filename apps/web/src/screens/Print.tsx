@@ -178,31 +178,15 @@ export function PrintScreen() {
 
         {/* cover */}
         <section className="print-cover px-8 pb-8 pt-4 sm:px-12">
-          <div className="print-hero-visual">
-            <img
-              src={notes.thumbnail ?? `https://i.ytimg.com/vi/${notes.videoId}/hqdefault.jpg`}
-              alt=""
-              className="print-hero-img"
-              loading="eager"
-              referrerPolicy="no-referrer"
-            />
-            <div className="print-hero-overlay">
-              <p className="print-hero-kicker">NOTETUBE AI · DIGITAL NOTES</p>
-              <h1 className="print-hero-title">{notes.title}</h1>
-              <p className="print-hero-meta">
-                {notes.channel}
-                {duration ? ` · ${duration}` : ''} · {notesLanguageLabel(notes.language, ui)} ·{' '}
-                {notes.style === 'short' ? t(ui, 'home.styleShort') : t(ui, 'home.styleDetailed')}
-              </p>
-            </div>
-          </div>
-
-          {notes.overview ? (
-            <div className="print-essay mt-5">
-              <p className="print-kicker text-[#2f55b8]">{ui === 'hi' ? 'नोट्स सार' : 'Notes summary'}</p>
-              <p className="mt-2 text-[12.5px] leading-[1.9] text-[#24324a]">{notes.overview}</p>
-            </div>
-          ) : null}
+          <h1 className="print-title mt-4 text-center text-[25px] leading-[1.25] tracking-[-0.01em] sm:text-[30px]">
+            {notes.title}
+          </h1>
+          <div className="print-title-rule" />
+          <p className="mt-3 text-center text-[11.5px] font-medium text-[#4b5b76]">
+            {notes.channel}
+            {duration ? ` · ${duration}` : ''} · {notesLanguageLabel(notes.language, ui)} ·{' '}
+            {notes.style === 'short' ? t(ui, 'home.styleShort') : t(ui, 'home.styleDetailed')}
+          </p>
 
           <div className="print-index mt-5">
             <p className="print-kicker mb-2">{ui === 'hi' ? 'विषय सूची' : 'Contents'}</p>
