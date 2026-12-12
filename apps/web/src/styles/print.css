@@ -2,7 +2,7 @@
   size: A4;
   margin: 16mm 11mm 16mm;
   @top-left {
-    content: "NOTETUBE AI";
+    content: "DISHA AI";
     font-family: "Kalam", "Inter Variable", "Noto Sans Devanagari Variable", sans-serif;
     font-size: 8.5pt;
     font-weight: 700;
@@ -19,7 +19,7 @@
     padding-bottom: 2px;
   }
   @bottom-left {
-    content: "notetube.ai  ·  YouTube Notes";
+    content: "disha.ai  ·  YouTube Notes";
     font-family: "Kalam", "Inter Variable", "Noto Sans Devanagari Variable", sans-serif;
     font-size: 8.5pt;
     color: #7c8595;

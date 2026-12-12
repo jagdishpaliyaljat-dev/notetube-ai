@@ -11,7 +11,7 @@ const NotePrint = registerPlugin<NotePrintPlugin>('NotePrint')
  * "Save as PDF" (the WebView itself cannot call window.print). On the web the
  * browser print dialog is used.
  */
-export async function savePdf(jobName = 'NoteTube AI — Notes'): Promise<void> {
+export async function savePdf(jobName = 'Disha AI — Notes'): Promise<void> {
   if (Capacitor.isNativePlatform()) {
     document.body.classList.add('nt-printing')
     window.setTimeout(() => document.body.classList.remove('nt-printing'), 60_000)

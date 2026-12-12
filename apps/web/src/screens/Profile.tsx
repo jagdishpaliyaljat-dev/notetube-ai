@@ -395,7 +395,7 @@ export function ProfileScreen() {
         </button>
 
         <p className="mt-6 text-center text-[10px] leading-relaxed text-muted">
-          NoteTube AI · {ui === 'hi' ? 'आपके फोन में, आपकी key से' : 'on your phone, with your key'} · {new Date().getFullYear()}
+          Disha AI · {ui === 'hi' ? 'आपके फोन में, आपकी key से' : 'on your phone, with your key'} · {new Date().getFullYear()}
         </p>
       </Screen>
 
@@ -471,8 +471,8 @@ export function ProfileScreen() {
             </p>
             <p>
               {ui === 'hi'
-                ? 'नोट्स बनाते समय YouTube लिंक और आपकी key सीधे Google Gemini को जाते हैं। बीच में NoteTube का कोई सर्वर नहीं है।'
-                : 'When generating, the YouTube link and your key go directly to Google Gemini. There is no NoteTube server in between.'}
+                ? 'नोट्स बनाते समय YouTube लिंक और आपकी key सीधे Google Gemini को जाते हैं। बीच में Disha AI का कोई सर्वर नहीं है।'
+                : 'When generating, the YouTube link and your key go directly to Google Gemini. There is no Disha AI server in between.'}
             </p>
             <p>
               {ui === 'hi'

@@ -1,7 +1,7 @@
 {
   "name": "notetube-ai",
   "private": true,
-  "version": "1.5.3",
+  "version": "1.5.4",
   "packageManager": "pnpm@12.22.0",
   "scripts": {
     "dev": "pnpm --filter @notetube/web dev",

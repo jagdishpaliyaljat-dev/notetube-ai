@@ -33,7 +33,7 @@ export function notesToText(notes: NotesData, ui: UiLang, videoUrl?: string): st
   }
 
   lines.push('')
-  lines.push(ui === 'hi' ? 'NoteTube AI से बने नोट्स' : 'Notes by NoteTube AI')
+  lines.push(ui === 'hi' ? 'Disha AI से बने नोट्स' : 'Notes by Disha AI')
   return lines.join('\n')
 }
 

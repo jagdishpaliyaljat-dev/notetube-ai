@@ -6,7 +6,7 @@ import type { CapacitorConfig } from '@capacitor/cli'
  */
 const config: CapacitorConfig = {
   appId: 'ai.notetube.app',
-  appName: 'NoteTube AI',
+  appName: 'Disha AI',
   webDir: 'dist',
   android: {
     allowMixedContent: false,

@@ -2,7 +2,7 @@
  * Direct browser → Google Gemini client.
  *
  * The user's key is read from device settings and attached to the request
- * header. There is no NoteTube server in the path, and no note data is stored
+ * header. There is no Disha AI server in the path, and no note data is stored
  * anywhere except the phone.
  */
 

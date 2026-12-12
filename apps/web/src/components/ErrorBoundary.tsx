@@ -17,7 +17,7 @@ export class ErrorBoundary extends Component<Props, State> {
 
   componentDidCatch(error: Error, info: ErrorInfo): void {
     // Keep the console useful for local development; no data leaves the device.
-    console.error('NoteTube AI crashed:', error, info.componentStack)
+    console.error('Disha AI crashed:', error, info.componentStack)
   }
 
   render(): ReactNode {

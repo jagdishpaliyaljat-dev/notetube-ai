@@ -1,11 +1,11 @@
-# NoteTube AI
+# Disha AI
 
 Paste a YouTube link → get **topper-style study notes** with clickable timestamps, a
 quick-revision block, MCQ practice, and a saveable A4 PDF. Built mobile-first with a
 Hindi / English UI and Hindi / English / Hinglish notes.
 
 **Local-only by design.** Notes, attempts, settings and your Gemini API key stay on your
-phone. There is no NoteTube account, no cloud database and no server in the middle.
+phone. There is no Disha account, no cloud database and no server in the middle.
 
 ## What it does
 
@@ -59,7 +59,7 @@ on the home screen.
 - Notes, MCQs, attempts, preferences and the API key are stored in IndexedDB /
   localStorage on the device.
 - Generation sends the YouTube URL and your key directly to
-  `generativelanguage.googleapis.com`. No NoteTube server or proxy is involved.
+  `generativelanguage.googleapis.com`. No Disha server or proxy is involved.
 - Uninstalling the app or using **Profile → Erase all data** removes everything.
 - The key is never committed to the repo and never bundled into the APK.
 

@@ -1,7 +1,7 @@
 import type { ErrorCode, UiLang } from './types'
 
 const en = {
-  'brand.name': 'NoteTube AI',
+  'brand.name': 'Disha AI',
   'brand.tagline': 'YouTube se topper notes',
   'nav.home': 'Home',
   'nav.library': 'Library',
@@ -193,7 +193,7 @@ const en = {
   'auth.terms': 'By continuing you agree to use the app for personal study. Notes are AI-generated and may contain mistakes.',
   'auth.invalidEmail': 'Enter a valid email address',
   'auth.error': 'Sign-in failed. Please try again.',
-  'auth.linkAlreadyUsed': 'This Google account is already linked to another NoteTube account. Try a different one.',
+  'auth.linkAlreadyUsed': 'This Google account is already linked to another Disha AI account. Try a different one.',
   'auth.anonymousNote': 'Guest mode: your notes stay on this device.',
   'profile.title': 'Profile',
   'profile.guest': 'Guest student',
@@ -270,7 +270,7 @@ const en = {
 export type TKey = keyof typeof en
 
 const hi: Record<TKey, string> = {
-  'brand.name': 'NoteTube AI',
+  'brand.name': 'Disha AI',
   'brand.tagline': 'YouTube से टॉपर नोट्स',
   'nav.home': 'होम',
   'nav.library': 'लाइब्रेरी',
@@ -462,7 +462,7 @@ const hi: Record<TKey, string> = {
   'auth.terms': 'आगे बढ़ने पर आप ऐप को पढ़ाई के लिए इस्तेमाल करने से सहमत हैं। नोट्स AI से बने हैं, ग़लती हो सकती है।',
   'auth.invalidEmail': 'सही ईमेल डालें',
   'auth.error': 'साइन इन नहीं हो पाया। दोबारा कोशिश करें।',
-  'auth.linkAlreadyUsed': 'यह Google अकाउंट पहले से किसी दूसरे NoteTube अकाउंट से जुड़ा है। दूसरा अकाउंट आज़माएँ।',
+  'auth.linkAlreadyUsed': 'यह Google अकाउंट पहले से किसी दूसरे Disha AI अकाउंट से जुड़ा है। दूसरा अकाउंट आज़माएँ।',
   'auth.anonymousNote': 'गेस्ट मोड: नोट्स इसी डिवाइस पर रहेंगे।',
   'profile.title': 'प्रोफ़ाइल',
   'profile.guest': 'गेस्ट स्टूडेंट',

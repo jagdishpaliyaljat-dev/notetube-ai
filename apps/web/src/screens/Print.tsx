@@ -101,9 +101,9 @@ export function PrintScreen() {
   })
 
   useEffect(() => {
-    document.title = notesQuery.data?.data.title ? `${notesQuery.data.data.title} — NoteTube AI` : 'NoteTube AI'
+    document.title = notesQuery.data?.data.title ? `${notesQuery.data.data.title} — Disha AI` : 'Disha AI'
     return () => {
-      document.title = 'NoteTube AI'
+      document.title = 'Disha AI'
     }
   }, [notesQuery.data])
 
@@ -114,7 +114,7 @@ export function PrintScreen() {
     setDownloading(true)
     try {
       window.scrollTo({ top: 0 })
-      await savePdf(notes?.title ? `NoteTube — ${notes.title.slice(0, 60)}` : undefined)
+      await savePdf(notes?.title ? `Disha — ${notes.title.slice(0, 60)}` : undefined)
     } catch {
       toast(t(ui, 'toast.pdfFailed'), 'error')
     } finally {
@@ -164,12 +164,12 @@ export function PrintScreen() {
 
       <main className="print-doc print-paper mx-auto my-5 w-full max-w-[820px] text-[#1f2937] shadow-xl print:my-0 print:max-w-none print:shadow-none">
         <div className="print-watermark" aria-hidden="true">
-          <span>NOTETUBE.AI</span>
+          <span>DISHA.AI</span>
         </div>
 
         {/* screen-preview running header (replaced by @page margin boxes in print) */}
         <header className="print-page-header">
-          <span className="print-header-brand">NOTETUBE AI</span>
+          <span className="print-header-brand">DISHA AI</span>
           <div className="print-header-meta">
             <span className="print-header-field">Date {formatDate(created, ui)}</span>
             <span className="print-header-field">Page 1</span>
@@ -402,7 +402,7 @@ export function PrintScreen() {
         ) : null}
 
         <footer className="print-page-footer print-separator">
-          <span>notetube.ai · YouTube Notes</span>
+          <span>disha.ai · YouTube Notes</span>
           <span className="print-page-circle">1</span>
         </footer>
       </main>

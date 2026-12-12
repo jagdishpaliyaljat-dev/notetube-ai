@@ -1,7 +1,7 @@
 /**
  * Device-only key/value store.
  *
- * Everything NoteTube keeps (notes, attempts, jobs, usage) lives here, never on
+ * Everything Disha AI keeps (notes, attempts, jobs, usage) lives here, never on
  * a server. IndexedDB is the primary store because a library of notes can grow
  * past the ~5 MB localStorage cap. When IndexedDB is unavailable (older WebViews,
  * private mode, unit tests) it falls back to localStorage with the same keys.
