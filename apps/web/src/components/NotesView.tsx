@@ -10,7 +10,7 @@ import {
   Target
 } from 'lucide-react'
 import { formatTime, youtubeUrlAt } from '@/lib/format'
-import type { Definition, Formula, NoteTable, NotesData, Section, VideoQuestion } from '@/lib/types'
+import type { Definition, Formula, NoteTable, NotesData, Section, SectionVisual, VideoQuestion } from '@/lib/types'
 import { usePlayer } from './VideoPlayer'
 import { usePrefs } from '@/store/prefs'
 import { t } from '@/lib/i18n'
@@ -244,6 +244,65 @@ function ExamTip({ text, query }: { text: string; query?: string }) {
   )
 }
 
+function VisualBlock({ visual }: { visual: SectionVisual }) {
+  const steps = visual.steps.slice(0, 6)
+  const title = visual.title || (visual.kind === 'flow' ? 'Flow' : visual.kind === 'cycle' ? 'Cycle' : visual.kind === 'compare' ? 'Compare' : 'Key points')
+  const palette = ['#0F766E', '#2563EB', '#B45309', '#7C3AED', '#059669', '#DC2626']
+  if (visual.kind === 'compare') {
+    const mid = Math.ceil(steps.length / 2)
+    const left = steps.slice(0, mid)
+    const right = steps.slice(mid)
+    return (
+      <div className="mt-3 rounded-2xl border border-line bg-surface2/40 p-3">
+        <p className="mb-2 text-[10px] font-extrabold uppercase tracking-[0.1em] text-muted">{title}</p>
+        <div className="grid grid-cols-2 gap-2">
+          {[left, right].map((col, ci) => (
+            <div key={ci} className="space-y-1.5 rounded-xl bg-surface p-2.5 ring-1 ring-line/70">
+              {col.map((s, i) => (
+                <div key={i} className="flex items-start gap-2 text-[12px] leading-snug text-ink/90">
+                  <span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full" style={{ background: palette[(ci * 2 + i) % palette.length] }} />
+                  <span>{s}</span>
+                </div>
+              ))}
+            </div>
+          ))}
+        </div>
+      </div>
+    )
+  }
+  if (visual.kind === 'cycle') {
+    return (
+      <div className="mt-3 rounded-2xl border border-line bg-surface2/40 p-3">
+        <p className="mb-2 text-[10px] font-extrabold uppercase tracking-[0.1em] text-muted">{title}</p>
+        <div className="flex flex-wrap items-center gap-1.5">
+          {steps.map((s, i) => (
+            <div key={i} className="flex items-center gap-1.5">
+              <span className="rounded-full border border-accent/25 bg-accent-soft px-2.5 py-1 text-[11px] font-semibold text-ink">{s}</span>
+              {i < steps.length - 1 ? <span className="text-accent">→</span> : <span className="text-accent">↺</span>}
+            </div>
+          ))}
+        </div>
+      </div>
+    )
+  }
+  return (
+    <div className="mt-3 rounded-2xl border border-line bg-surface2/40 p-3">
+      <p className="mb-2 text-[10px] font-extrabold uppercase tracking-[0.1em] text-muted">{title}</p>
+      <div className="space-y-2">
+        {steps.map((s, i) => (
+          <div key={i} className="flex items-start gap-2.5">
+            <div className="flex flex-col items-center">
+              <span className="grid h-5 w-5 place-items-center rounded-full text-[9px] font-extrabold text-white" style={{ background: palette[i % palette.length] }}>{i + 1}</span>
+              {i < steps.length - 1 ? <span className="mt-1 h-full min-h-3 w-px bg-line" /> : null}
+            </div>
+            <div className="rounded-xl bg-surface px-3 py-2 text-[12px] leading-snug text-ink/90 ring-1 ring-line/70 flex-1">{s}</div>
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}
+
 function NotesTableBlock({ table, query }: { table: NoteTable; query?: string }) {
   const ui = usePrefs((s) => s.uiLang)
   return (
@@ -316,6 +375,7 @@ function SectionBlock({ section, index, videoId, query, onSeek }: { section: Sec
       </div>
 
       <div className="mt-3 h-px bg-line/70" />
+      {section.visual ? <VisualBlock visual={section.visual} /> : null}
       <PointList points={section.points} query={query} />
       {section.questions?.length ? <VideoQuestions items={section.questions} query={query} /> : null}
 

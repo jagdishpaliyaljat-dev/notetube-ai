@@ -11,6 +11,57 @@ import { savePdf } from '@/lib/print'
 import { usePrefs } from '@/store/prefs'
 import { toast } from '@/store/toasts'
 import { Spinner } from '@/components/StateViews'
+import type { SectionVisual } from '@/lib/types'
+
+function PrintVisual({ visual }: { visual: SectionVisual }) {
+  const steps = visual.steps.slice(0, 6)
+  const title = visual.title || (visual.kind === 'cycle' ? 'Cycle' : visual.kind === 'compare' ? 'Compare' : 'Flow')
+  if (visual.kind === 'compare') {
+    const mid = Math.ceil(steps.length / 2)
+    const left = steps.slice(0, mid)
+    const right = steps.slice(mid)
+    return (
+      <div className="print-visual">
+        <p className="print-visual-title">{title}</p>
+        <div className="print-visual-compare">
+          {[left, right].map((col, ci) => (
+            <div key={ci} className="print-visual-col">
+              {col.map((s, i) => <div key={i} className="print-visual-chip"><span className="print-visual-dot" />{s}</div>)}
+            </div>
+          ))}
+        </div>
+      </div>
+    )
+  }
+  if (visual.kind === 'cycle') {
+    return (
+      <div className="print-visual">
+        <p className="print-visual-title">{title}</p>
+        <div className="print-visual-cycle">
+          {steps.map((s, i) => (
+            <span key={i} className="print-visual-cycle-item">
+              <span className="print-visual-pill">{s}</span>
+              <span className="print-visual-arrow">{i < steps.length - 1 ? '→' : '↺'}</span>
+            </span>
+          ))}
+        </div>
+      </div>
+    )
+  }
+  return (
+    <div className="print-visual">
+      <p className="print-visual-title">{title}</p>
+      <div className="print-visual-flow">
+        {steps.map((s, i) => (
+          <div key={i} className="print-visual-flow-step">
+            <span className="print-visual-node">{i + 1}</span>
+            <span className="print-visual-flow-text">{s}</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}
 
 function renderPointText(text: string): ReactNode {
   const arrowIdx = text.indexOf(' → ')
@@ -186,6 +237,7 @@ export function PrintScreen() {
                   </a>
                 </div>
 
+                {section.visual ? <PrintVisual visual={section.visual} /> : null}
                 <div className={`mt-3 ${notes.style === 'short' ? 'print-flow' : 'print-points'}`}>
                   {section.points.map((p, pi) => (
                     <div key={pi} className={notes.style === 'short' ? 'print-flow-step' : 'print-point-row'}>

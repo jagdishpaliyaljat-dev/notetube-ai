@@ -133,6 +133,24 @@ export function normalizeSections(
     if (examTip.length > 8) section.examTip = examTip
     if (tables.length) section.tables = tables
 
+    const rawVisual = s.visual
+    if (rawVisual && typeof rawVisual === 'object') {
+      const v = rawVisual as Json
+      const kind = clean(v.kind).toLowerCase()
+      const allowed = ['flow', 'cycle', 'compare', 'points'] as const
+      if ((allowed as readonly string[]).includes(kind)) {
+        const steps = strList(v.steps, 6).slice(0, 6)
+        if (steps.length >= 2) {
+          section.visual = {
+            kind: kind as 'flow' | 'cycle' | 'compare' | 'points',
+            steps
+          }
+          const vTitle = clean(v.title).slice(0, 120)
+          if (vTitle) section.visual.title = vTitle
+        }
+      }
+    }
+
     sections.push(section)
   }
 
@@ -176,6 +194,7 @@ export function mergeSections(sections: Section[]): Section[] {
     if (section.yaadRakho?.length) existing.yaadRakho = [...(existing.yaadRakho ?? []), ...section.yaadRakho]
     if (section.examTip && !existing.examTip) existing.examTip = section.examTip
     if (section.tables?.length) existing.tables = [...(existing.tables ?? []), ...section.tables]
+    if (section.visual && !existing.visual) existing.visual = section.visual
   }
   out.sort((a, b) => a.startTime - b.startTime)
   return out.slice(0, 30)

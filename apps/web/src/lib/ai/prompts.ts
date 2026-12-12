@@ -50,7 +50,8 @@ Non-negotiable rules:
 10. Output valid JSON only, matching the requested shape. No markdown, no comments.
 11. Mirror the video's teaching format. If the video asks questions, solves doubts, or works through problems/numericals, store those as "questions" with the answer the video gives. If the video is pure theory, leave "questions" empty and put the concepts in "points".
 12. Never invent a question or an answer. A question must actually be asked or solved in the video, and its answer must use only the video's facts, steps and numbers.
-13. QUESTION-HEAVY / PYQ / PRACTICE VIDEOS: If the video is primarily a question-and-answer, PYQ, quiz, or MCQ practice session, extract EVERY distinct question taught or solved in the video and include ALL of them as structured MCQs in the "mcqs" array (preserving the video's exact question, answer, and timestamp; if the video gives an open question without 4 options, write 3 plausible distractors from the same topic), in addition to storing Q&A pairs in section "questions".`
+13. QUESTION-HEAVY / PYQ / PRACTICE VIDEOS: If the video is primarily a question-and-answer, PYQ, quiz, or MCQ practice session, extract EVERY distinct question taught or solved in the video and include ALL of them as structured MCQs in the "mcqs" array (preserving the video's exact question, answer, and timestamp; if the video gives an open question without 4 options, write 3 plausible distractors from the same topic), in addition to storing Q&A pairs in section "questions".
+14. For every section add a "visual" diagram spec based only on that section's facts. Use kind "flow" for process/steps, "cycle" for repeating loops, "compare" for differences, "points" for key facts. steps must be 2-6 short labels (max 8 words each).`
 
 export function buildNotesPrompt(input: {
   language: NotesLang
@@ -87,7 +88,8 @@ Return JSON in exactly this shape:
       "formulas": [{"name": "...", "formula": "...", "note": "..."}],
       "yaadRakho": ["..."],
       "examTip": "...",
-      "tables": [{"title": "...", "headers": ["..."], "rows": [["..."]]}]
+      "tables": [{"title": "...", "headers": ["..."], "rows": [["..."]]}],
+      "visual": {"kind": "flow", "title": "short title", "steps": ["step 1", "step 2", "step 3"]}
     }
   ],
   "summary": ["10-15 short revision lines, in video order"],
@@ -189,6 +191,15 @@ export const NOTES_RESPONSE_SCHEMA = {
               },
               required: ['headers', 'rows']
             }
+          },
+          visual: {
+            type: 'OBJECT',
+            properties: {
+              kind: { type: 'STRING' },
+              title: { type: 'STRING' },
+              steps: { type: 'ARRAY', items: { type: 'STRING' } }
+            },
+            required: ['kind', 'steps']
           }
         },
         required: ['heading', 'startTime', 'points']

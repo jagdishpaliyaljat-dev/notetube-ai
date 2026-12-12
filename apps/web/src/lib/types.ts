@@ -66,6 +66,12 @@ export interface VideoQuestion {
   answer: string
 }
 
+export interface SectionVisual {
+  kind: 'flow' | 'cycle' | 'compare' | 'points'
+  title?: string
+  steps: string[]
+}
+
 export interface Section {
   heading: string
   startTime: number
@@ -77,6 +83,7 @@ export interface Section {
   examTip?: string
   tables?: NoteTable[]
   subsections?: SubSection[]
+  visual?: SectionVisual
 }
 
 export type Difficulty = 'easy' | 'medium' | 'hard'
