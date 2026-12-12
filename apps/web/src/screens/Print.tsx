@@ -10,7 +10,6 @@ import { mcqAnswerLetter } from '@/lib/notesText'
 import { savePdf } from '@/lib/print'
 import { usePrefs } from '@/store/prefs'
 import { toast } from '@/store/toasts'
-import { QrCode } from '@/components/QrCode'
 import { Spinner } from '@/components/StateViews'
 
 function renderPointText(text: string): ReactNode {
@@ -93,7 +92,6 @@ export function PrintScreen() {
 
   const created = new Date(record.createdAt)
   const duration = notes.durationSec ? formatDuration(notes.durationSec, ui) : ''
-  const watchUrl = `https://youtu.be/${notes.videoId}`
 
   return (
     <div className="print-root">
@@ -139,35 +137,7 @@ export function PrintScreen() {
             {notes.style === 'short' ? t(ui, 'home.styleShort') : t(ui, 'home.styleDetailed')}
           </p>
 
-          <div className="mt-7">
-            <div className="print-section-head">
-              <span className="print-num print-sec-0">i</span>
-              <h2 className="print-section-title print-sec-0 print-wave-0 text-[16px] font-bold">
-                {t(ui, 'print.inLecture')}
-              </h2>
-            </div>
-
-            <div className="print-watchbox">
-              <a href={watchUrl} className="print-qr-wrap" aria-label={t(ui, 'print.watch')}>
-                <QrCode value={watchUrl} size={74} />
-              </a>
-              <div className="min-w-0 flex-1">
-                <p className="text-[11.5px] font-bold uppercase tracking-[0.02em] text-[#1f2937]">
-                  {notes.sections.length} {t(ui, 'notes.sections')} · {notes.mcqs.length} MCQs
-                </p>
-                <p className="mt-0.5 text-[10.5px] text-[#4b5b76]">
-                  {duration || t(ui, 'notes.verify')}
-                </p>
-                <a href={youtubeUrlAt(notes.videoId, 0)} className="print-watch-pill mt-2">
-                  ▶ {t(ui, 'print.watch')} · 0:00
-                </a>
-              </div>
-            </div>
-          </div>
-
-          <p className="mt-5 text-[12px] leading-[1.8] text-[#1f2937]">{notes.overview}</p>
-
-          <div className="print-index mt-5">
+          <div className="print-index mt-6">
             <ol className="space-y-1.5">
               {notes.sections.map((section, i) => (
                 <li key={i} className="print-index-row">
@@ -180,28 +150,6 @@ export function PrintScreen() {
                 </li>
               ))}
             </ol>
-          </div>
-
-          <div className="print-howto mt-6">
-            <p className="print-kicker text-[#2f55b8]">{t(ui, 'print.howTo')}</p>
-            <ol className="mt-2 space-y-1.5">
-              {[t(ui, 'print.howTo1'), t(ui, 'print.howTo2'), t(ui, 'print.howTo3')].map((step, i) => (
-                <li key={i} className="flex items-start gap-2.5 text-[11px] leading-[1.6]">
-                  <span className="print-step">{i + 1}</span>
-                  <span>{step}</span>
-                </li>
-              ))}
-            </ol>
-          </div>
-
-          <div className="mt-5">
-            <p className="print-kicker">{t(ui, 'print.inside')}</p>
-            <div className="mt-2 grid grid-cols-2 gap-2">
-              <span className="print-tile print-tile-0">{notes.sections.length} {t(ui, 'notes.sections')}</span>
-              <span className="print-tile print-tile-1">{notes.mcqs.length} MCQs + {t(ui, 'result.answerKey')}</span>
-              <span className="print-tile print-tile-2">{t(ui, 'print.clickableTimestamps')}</span>
-              <span className="print-tile print-tile-3">{t(ui, 'notes.quickRevision')}</span>
-            </div>
           </div>
         </section>
 
@@ -347,14 +295,6 @@ export function PrintScreen() {
             </ul>
           </div>
 
-          {!notes.mcqs.length ? (
-            <div className="print-verify mt-5">
-              <p className="print-box-label text-[#2f55b8]">{t(ui, 'notes.verify')}</p>
-              <a href={watchUrl} className="text-[10.5px] font-bold text-[#2f55b8]">
-                youtu.be/{notes.videoId}
-              </a>
-            </div>
-          ) : null}
         </section>
 
         {/* mcqs */}
@@ -413,12 +353,6 @@ export function PrintScreen() {
               </div>
             </div>
 
-            <div className="print-verify mt-5">
-              <p className="print-box-label text-[#2f55b8]">{t(ui, 'notes.verify')}</p>
-              <a href={watchUrl} className="text-[10.5px] font-bold text-[#2f55b8]">
-                youtu.be/{notes.videoId}
-              </a>
-            </div>
           </section>
         ) : null}
 

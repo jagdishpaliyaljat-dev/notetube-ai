@@ -35,3 +35,4 @@ deno.lock
 
 # local APK downloads
 release/
+NoteTube-AI-v*-debug.apk
