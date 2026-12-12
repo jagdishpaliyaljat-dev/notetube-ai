@@ -368,9 +368,8 @@ export function PremiumVideoPlayer({
   const hideTimer = useRef<number | undefined>(undefined)
   const flashTimer = useRef<number | undefined>(undefined)
   const lastTapRef = useRef<{ time: number; side: 'left' | 'right' } | null>(null)
-  const playingRef = useRef(false)
 
-  const [showControls, setShowControls] = useState(true)
+  const [showControls, setShowControls] = useState(false)
   const [volume, setVolumeState] = useState(1)
   const [lastVolume, setLastVolume] = useState(1)
   const [speedOpen, setSpeedOpen] = useState(false)
@@ -386,34 +385,32 @@ export function PremiumVideoPlayer({
   const duration = player?.duration ?? 0
   const time = player?.time ?? 0
 
+  const menuOpenRef = useRef(false)
   useEffect(() => {
-    playingRef.current = playing
-  }, [playing])
+    menuOpenRef.current = speedOpen || volumeOpen
+  }, [speedOpen, volumeOpen])
 
   const scheduleHide = useCallback(() => {
     window.clearTimeout(hideTimer.current)
     hideTimer.current = window.setTimeout(() => {
-      if (playingRef.current) {
-        setShowControls(false)
-        setSpeedOpen(false)
-        setVolumeOpen(false)
+      if (menuOpenRef.current) {
+        scheduleHide()
+        return
       }
+      setShowControls(false)
+      setSpeedOpen(false)
+      setVolumeOpen(false)
     }, 2800)
   }, [])
 
   const revealControls = useCallback(() => {
     setShowControls(true)
-    if (playingRef.current) scheduleHide()
+    scheduleHide()
   }, [scheduleHide])
 
   useEffect(() => {
-    if (playing) scheduleHide()
-    else {
-      window.clearTimeout(hideTimer.current)
-      setShowControls(true)
-    }
     return () => window.clearTimeout(hideTimer.current)
-  }, [playing, scheduleHide])
+  }, [])
 
   const applyVolume = player?.setVolume
   useEffect(() => {
@@ -633,7 +630,7 @@ export function PremiumVideoPlayer({
       {/* Top HUD: chapter only (no YouTube title/share) */}
       <div
         className={`pointer-events-none absolute inset-x-0 top-0 z-20 flex items-center justify-between gap-2 bg-gradient-to-b from-black/70 via-black/25 to-transparent px-3.5 pb-6 pt-3 transition-opacity duration-300 ${
-          showControls || !playing ? 'opacity-100' : 'opacity-0'
+          showControls ? 'opacity-100' : 'opacity-0'
         }`}
       >
         <div className="min-w-0 flex-1">
