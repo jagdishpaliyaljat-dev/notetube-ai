@@ -41,5 +41,5 @@ export function applyTheme(theme: ThemePref): void {
   const prefersDark = window.matchMedia?.('(prefers-color-scheme: dark)').matches ?? true
   const dark = theme === 'dark' || (theme === 'system' && prefersDark)
   document.documentElement.classList.toggle('dark', dark)
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#08080c' : '#f5f5f8')
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#0C0F0F' : '#FAFAF8')
 }

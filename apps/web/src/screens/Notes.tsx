@@ -244,17 +244,17 @@ function NotesBody({
             ) : null}
           </div>
 
-          <div className="mt-3 grid grid-cols-3 gap-2">
+          <div className="mt-4 grid grid-cols-3 gap-2">
             <button className="btn btn-soft h-11 gap-1.5 px-2 text-[12px]" onClick={onPdf}>
-              <FileDown className="h-4 w-4" />
+              <FileDown className="h-4 w-4 text-accent" />
               {t(ui, 'notes.downloadPdf')}
             </button>
             <button className="btn btn-soft h-11 gap-1.5 px-2 text-[12px]" onClick={onCopy}>
-              {copied ? <Check className="h-4 w-4 text-good" /> : <Copy className="h-4 w-4" />}
+              {copied ? <Check className="h-4 w-4 text-good" /> : <Copy className="h-4 w-4 text-accent" />}
               {t(ui, 'notes.copyNotes')}
             </button>
             <button className="btn btn-soft h-11 gap-1.5 px-2 text-[12px]" onClick={onShare}>
-              <Share2 className="h-4 w-4" />
+              <Share2 className="h-4 w-4 text-accent" />
               {t(ui, 'notes.shareNotes')}
             </button>
           </div>
@@ -313,11 +313,11 @@ function NotesBody({
         <div className="h-24" />
       </Screen>
 
-      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-line/70 bg-bg/92 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2.5 backdrop-blur-xl">
+      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-line/70 bg-bg/90 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2.5 backdrop-blur-xl">
         <div className="mx-auto flex w-full max-w-[648px] items-center gap-3">
           <div className="hidden min-w-0 flex-1 sm:block">
-            <p className="text-[11px] font-bold text-ink">{t(ui, 'notes.practice')}</p>
-            <p className="text-[10px] text-muted">{t(ui, 'notes.practiceSub', { n: notes.mcqs.length })}</p>
+            <p className="text-[12px] font-bold text-ink">{t(ui, 'notes.practice')}</p>
+            <p className="mt-0.5 text-[10.5px] text-muted">{t(ui, 'notes.practiceSub', { n: notes.mcqs.length })}</p>
           </div>
           <button
             className="btn btn-primary h-12 w-full gap-2 sm:w-auto sm:min-w-[220px]"
@@ -326,7 +326,7 @@ function NotesBody({
           >
             <ListChecks className="h-[18px] w-[18px]" />
             {t(ui, 'notes.practice')}
-            <span className="rounded-md bg-black/15 px-1.5 py-0.5 text-[10px] font-extrabold">{notes.mcqs.length}</span>
+            <span className="rounded-md bg-white/15 px-1.5 py-0.5 text-[10px] font-extrabold">{notes.mcqs.length}</span>
           </button>
         </div>
       </div>

@@ -84,6 +84,7 @@ function NotFound() {
 export default function App() {
   const theme = usePrefs((s) => s.theme)
   const uiLang = usePrefs((s) => s.uiLang)
+  const location = useLocation()
 
   useEffect(() => {
     applyTheme(theme)
@@ -103,38 +104,40 @@ export default function App() {
       <ScrollToTop />
       <Toaster />
       <OfflineBanner />
-      <Routes>
-        <Route
-          path="/"
-          element={
-            <Layout>
-              <HomeScreen />
-            </Layout>
-          }
-        />
-        <Route
-          path="/library"
-          element={
-            <Layout>
-              <LibraryScreen />
-            </Layout>
-          }
-        />
-        <Route
-          path="/profile"
-          element={
-            <Layout>
-              <ProfileScreen />
-            </Layout>
-          }
-        />
-        <Route path="/processing/:jobId" element={<ProcessingScreen />} />
-        <Route path="/notes/:id" element={<NotesScreen />} />
-        <Route path="/practice/:id" element={<PracticeScreen />} />
-        <Route path="/result/:attemptId" element={<ResultScreen />} />
-        <Route path="/print/:id" element={<PrintScreen />} />
-        <Route path="*" element={<NotFound />} />
-      </Routes>
+      <div key={location.pathname} className="page-enter">
+        <Routes location={location}>
+          <Route
+            path="/"
+            element={
+              <Layout>
+                <HomeScreen />
+              </Layout>
+            }
+          />
+          <Route
+            path="/library"
+            element={
+              <Layout>
+                <LibraryScreen />
+              </Layout>
+            }
+          />
+          <Route
+            path="/profile"
+            element={
+              <Layout>
+                <ProfileScreen />
+              </Layout>
+            }
+          />
+          <Route path="/processing/:jobId" element={<ProcessingScreen />} />
+          <Route path="/notes/:id" element={<NotesScreen />} />
+          <Route path="/practice/:id" element={<PracticeScreen />} />
+          <Route path="/result/:attemptId" element={<ResultScreen />} />
+          <Route path="/print/:id" element={<PrintScreen />} />
+          <Route path="*" element={<NotFound />} />
+        </Routes>
+      </div>
     </>
   )
 }
