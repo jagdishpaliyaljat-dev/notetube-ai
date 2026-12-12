@@ -398,18 +398,6 @@ export function PrintScreen() {
               ))}
             </ol>
 
-            <div className="print-box print-key mt-6 break-inside-avoid">
-              <h3 className="print-box-label text-[#b45309]">{t(ui, 'result.answerKey')}</h3>
-              <div className="mt-2 grid grid-cols-4 gap-x-6 gap-y-1.5 sm:grid-cols-5">
-                {notes.mcqs.map((q, i) => (
-                  <div key={i} className="flex items-baseline justify-between gap-2 border-b border-dashed border-[#eab308] pb-1 text-[10.5px]">
-                    <span className="font-bold text-[#64748b]">{i + 1}</span>
-                    <span className="font-bold text-[#15803d]">{mcqAnswerLetter(q.correctIndex)}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-
           </section>
         ) : null}
 
