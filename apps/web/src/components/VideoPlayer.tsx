@@ -478,6 +478,12 @@ export function PremiumVideoPlayer({
     }
 
     lastTapRef.current = side ? { time: now, side } : null
+
+    // Tap shows controls; when controls are already visible, tap toggles play/pause.
+    if (!showControls) {
+      revealControls()
+      return
+    }
     doToggle()
   }
 
@@ -603,13 +609,14 @@ export function PremiumVideoPlayer({
       id="in-app-player"
       ref={containerRef}
       className="premium-player relative aspect-video w-full overflow-hidden rounded-[20px] bg-black shadow-[0_14px_38px_-14px_rgba(0,0,0,0.65)] ring-1 ring-white/10"
-      onPointerMove={revealControls}
       onPointerDown={revealControls}
       onTouchStart={revealControls}
     >
       {/* Overscanned non-interactive video surface to eliminate edge chrome */}
       <div className="pointer-events-none absolute inset-0 overflow-hidden">
-        <div ref={mountRef} className="h-full w-full scale-[1.03]" />
+        <div className="absolute inset-0 scale-[1.03]">
+          <div ref={mountRef} className="h-full w-full" />
+        </div>
       </div>
 
       {/* Tap & double-tap gesture surface */}
@@ -623,9 +630,9 @@ export function PremiumVideoPlayer({
         />
       ) : null}
 
-      {/* Top HUD: chapter pill (never shows YouTube title/share) */}
+      {/* Top HUD: chapter only (no YouTube title/share) */}
       <div
-        className={`pointer-events-none absolute inset-x-0 top-0 z-20 flex items-center justify-between gap-2 bg-gradient-to-b from-black/75 via-black/30 to-transparent px-3.5 pb-6 pt-3 transition-opacity duration-300 ${
+        className={`pointer-events-none absolute inset-x-0 top-0 z-20 flex items-center justify-between gap-2 bg-gradient-to-b from-black/70 via-black/25 to-transparent px-3.5 pb-6 pt-3 transition-opacity duration-300 ${
           showControls || !playing ? 'opacity-100' : 'opacity-0'
         }`}
       >
@@ -635,11 +642,7 @@ export function PremiumVideoPlayer({
               <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-accent" />
               <span className="truncate">{currentChapter.label}</span>
             </span>
-          ) : (
-            <span className="inline-flex max-w-full items-center gap-1.5 rounded-full bg-black/55 px-2.5 py-1 text-[10.5px] font-bold text-white/85 backdrop-blur-md ring-1 ring-white/15">
-              <span className="truncate">{title}</span>
-            </span>
-          )}
+          ) : null}
         </div>
         {playbackRate !== 1 ? (
           <span className="shrink-0 rounded-full bg-accent/90 px-2 py-0.5 text-[10px] font-extrabold tabular-nums text-white">
@@ -885,6 +888,8 @@ export function PremiumVideoPlayer({
         .premium-player iframe {
           pointer-events: none !important;
           border: 0;
+          position: absolute;
+          inset: 0;
           width: 100%;
           height: 100%;
         }

@@ -284,10 +284,10 @@ function NotesTableBlock({ table, query }: { table: NoteTable; query?: string })
 
 function PointList({ points, query }: { points: string[]; query?: string }) {
   return (
-    <ul className="mt-2.5 space-y-2">
+    <ul className="mt-3 space-y-2.5">
       {points.map((p, i) => (
-        <li key={i} className="relative pl-4 text-[14.5px] leading-[1.72] text-ink/90">
-          <span className="absolute left-0 top-[0.66em] h-1.5 w-1.5 rounded-full bg-accent/70" />
+        <li key={i} className="relative pl-4 text-[14.5px] leading-[1.78] text-ink/90">
+          <span className="absolute left-0 top-[0.72em] h-1.5 w-1.5 rounded-full bg-accent/75" />
           <RichText text={p} query={query} />
         </li>
       ))}
@@ -297,28 +297,32 @@ function PointList({ points, query }: { points: string[]; query?: string }) {
 
 function SectionBlock({ section, index, videoId, query, onSeek }: { section: Section; index: number; videoId: string; query?: string; onSeek?: (s: number) => void }) {
   return (
-    <section id={`section-${index + 1}`} className="scroll-mt-24 py-5">
-      <div className="mb-2 flex items-start gap-2.5">
-        <span className="mt-1 grid h-6 w-6 shrink-0 place-items-center rounded-lg bg-accent text-[11px] font-extrabold text-accent-ink">
-          {index + 1}
+    <section
+      id={`section-${index + 1}`}
+      className="scroll-mt-24 rounded-[22px] border border-line/80 bg-surface p-4 shadow-[var(--shadow-card)]"
+    >
+      <div className="flex items-start gap-3">
+        <span className="mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-accent-soft text-[11px] font-extrabold text-accent ring-1 ring-accent/15">
+          {String(index + 1).padStart(2, '0')}
         </span>
         <div className="min-w-0 flex-1">
-          <h2 className="text-[17px] font-extrabold leading-snug tracking-tight">
-            <RichText text={section.heading} query={query} />
-          </h2>
-          <div className="mt-1.5">
+          <div className="flex flex-wrap items-start justify-between gap-2">
+            <h2 className="min-w-0 text-[17px] font-extrabold leading-snug tracking-[-0.01em] text-ink">
+              <RichText text={section.heading} query={query} />
+            </h2>
             <TimestampChip seconds={section.startTime} videoId={videoId} onSeek={onSeek} />
           </div>
         </div>
       </div>
 
+      <div className="mt-3 h-px bg-line/70" />
       <PointList points={section.points} query={query} />
       {section.questions?.length ? <VideoQuestions items={section.questions} query={query} /> : null}
 
       {section.subsections?.map((sub, i) => (
-        <div key={i} className="mt-4 rounded-2xl bg-surface2/50 p-3">
+        <div key={i} className="mt-4 rounded-2xl border border-line/70 bg-surface2/45 p-3.5">
           <div className="flex flex-wrap items-center gap-2">
-            <h3 className="text-[14px] font-bold">
+            <h3 className="text-[14px] font-bold text-ink">
               <RichText text={sub.heading} query={query} />
             </h3>
             {typeof sub.startTime === 'number' ? (
@@ -346,7 +350,7 @@ export function NotesView({
   notes,
   query = '',
   onSeek,
-  showOverview = true,
+  showOverview = false,
   showSummary = true
 }: {
   notes: NotesData
@@ -372,7 +376,7 @@ export function NotesView({
   return (
     <div className="note-prose">
       {showOverview && (!q || overviewMatch) ? (
-        <div className="rounded-2xl border border-line bg-surface p-4">
+        <div className="mb-3 rounded-2xl border border-line bg-surface p-4">
           <div className="mb-1.5 flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-accent">
             <BookOpen className="h-3.5 w-3.5" /> {t(ui, 'notes.overview')}
           </div>
@@ -382,7 +386,7 @@ export function NotesView({
         </div>
       ) : null}
 
-      <div className="divide-y divide-line/70">
+      <div className="space-y-3">
         {sections.map((section) => {
           const index = notes.sections.indexOf(section)
           return (
@@ -399,17 +403,23 @@ export function NotesView({
       </div>
 
       {showSummary && summary.length ? (
-        <div className="mt-2 rounded-2xl border border-accent/20 bg-gradient-to-b from-accent-soft/70 to-surface p-4">
-          <div className="mb-2.5 flex items-center gap-1.5 text-[12px] font-extrabold uppercase tracking-wider text-accent">
-            <Sparkles className="h-4 w-4" /> {t(ui, 'notes.quickRevision')}
+        <div className="mt-4 rounded-[22px] border border-accent/20 bg-gradient-to-b from-accent-soft/70 to-surface p-4 shadow-[var(--shadow-card)]">
+          <div className="mb-3 flex items-center gap-2">
+            <span className="grid h-7 w-7 place-items-center rounded-lg bg-accent text-accent-ink">
+              <Sparkles className="h-3.5 w-3.5" />
+            </span>
+            <div>
+              <p className="text-[12px] font-extrabold uppercase tracking-[0.1em] text-accent">{t(ui, 'notes.quickRevision')}</p>
+              <p className="text-[10.5px] text-muted">{ui === 'hi' ? 'आख़िरी मिनट रिवीज़न' : 'Last-minute revision'}</p>
+            </div>
           </div>
-          <ol className="space-y-1.5">
+          <ol className="space-y-2">
             {summary.map((line, i) => (
-              <li key={i} className="flex gap-2 text-[13.5px] leading-[1.7]">
-                <span className="mt-[2px] grid h-4 w-4 shrink-0 place-items-center rounded bg-accent/12 text-[9.5px] font-bold text-accent">
+              <li key={i} className="flex gap-2.5 text-[13.5px] leading-[1.7]">
+                <span className="mt-[2px] grid h-5 w-5 shrink-0 place-items-center rounded-md bg-accent/12 text-[10px] font-bold text-accent">
                   {i + 1}
                 </span>
-                <span>
+                <span className="text-ink/90">
                   <RichText text={line} query={q} />
                 </span>
               </li>
