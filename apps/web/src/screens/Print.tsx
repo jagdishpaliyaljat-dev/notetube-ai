@@ -169,16 +169,20 @@ export function PrintScreen() {
                   </a>
                 </div>
 
-                <ul className="mt-3 space-y-1.5">
+                <div className={`mt-3 ${notes.style === 'short' ? 'print-flow' : 'print-points'}`}>
                   {section.points.map((p, pi) => (
-                    <li key={pi} className="flex gap-2.5 text-[12px] leading-[1.7]">
-                      <span className={`print-bullet-arrow ${pi % 2 === 0 ? 'print-arrow-red' : 'print-arrow-green'}`}>
-                        ➜
-                      </span>
-                      <span>{renderPointText(p)}</span>
-                    </li>
+                    <div key={pi} className={notes.style === 'short' ? 'print-flow-step' : 'print-point-row'}>
+                      {notes.style === 'short' ? (
+                        <span className="print-flow-node">{pi + 1}</span>
+                      ) : (
+                        <span className={`print-bullet-arrow ${pi % 2 === 0 ? 'print-arrow-red' : 'print-arrow-green'}`}>➜</span>
+                      )}
+                      <div className={notes.style === 'short' ? 'print-flow-card' : 'print-point-text'}>
+                        <span className="text-[12px] leading-[1.7] text-[#1f2937]">{renderPointText(p)}</span>
+                      </div>
+                    </div>
                   ))}
-                </ul>
+                </div>
 
                 {section.questions?.length ? (
                   <div className="print-box print-questions mt-3">
