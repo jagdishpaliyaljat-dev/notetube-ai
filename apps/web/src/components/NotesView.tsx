@@ -99,10 +99,10 @@ export function TimestampChip({
   return (
     <button
       onClick={handle}
-      className={`inline-flex shrink-0 items-center gap-1 rounded-full border py-0.5 pl-1.5 pr-2 font-mono text-[11px] font-bold tabular-nums transition-colors active:scale-95 ${
+      className={`inline-flex min-h-8 shrink-0 items-center gap-1.5 rounded-full border py-1 pl-2.5 pr-3 font-mono text-[11.5px] font-bold tabular-nums transition-[background-color,border-color,color,transform] active:scale-95 ${
         subtle
-          ? 'border-line bg-surface text-muted hover:border-accent/40 hover:text-accent'
-          : 'border-accent/25 bg-accent-soft text-accent'
+          ? 'border-line bg-surface text-muted hover:border-accent/50 hover:text-accent'
+          : 'border-accent/35 bg-accent-soft text-accent hover:border-accent'
       }`}
       aria-label={t(ui, 'a11y.timestamp', { time: label })}
     >
@@ -126,12 +126,12 @@ function Box({
   children: ReactNode
 }) {
   const styles = {
-    accent: 'border-accent/20 bg-accent-soft/60 text-accent',
+    accent: 'border-accent/30 bg-accent-soft/60 text-accent',
     warn: 'border-warn/25 bg-warn-soft/70 text-warn',
     good: 'border-good/25 bg-good-soft/70 text-good'
   }[tone]
   return (
-    <div className={`mt-3 rounded-2xl border p-3.5 ${styles}`}>
+    <div className={`mt-3 rounded-[20px] border p-3.5 ${styles}`}>
       <div className="mb-2 flex items-center gap-1.5 text-[12px] font-extrabold uppercase tracking-wide">
         {icon}
         <span>{title}</span>
@@ -147,7 +147,7 @@ function Definitions({ items, query }: { items: Definition[]; query?: string }) 
     <Box tone="accent" icon={<BookOpen className="h-3.5 w-3.5" />} title={t(ui, 'notes.definitions')}>
       <dl className="space-y-2.5">
         {items.map((d, i) => (
-          <div key={i} className="rounded-xl bg-surface/70 p-2.5">
+          <div key={i} className="rounded-[18px] bg-surface/85 p-3 ring-1 ring-line/50">
             <dt className="text-[13.5px] font-bold leading-snug">
               <RichText text={d.term} query={query} />
             </dt>
@@ -167,7 +167,7 @@ function Formulas({ items, query }: { items: Formula[]; query?: string }) {
     <Box tone="good" icon={<FunctionSquare className="h-3.5 w-3.5" />} title={t(ui, 'notes.formulas')}>
       <div className="space-y-2">
         {items.map((f, i) => (
-          <div key={i} className="rounded-xl bg-surface/70 px-3 py-2.5">
+          <div key={i} className="rounded-[18px] bg-surface/85 px-3.5 py-3 ring-1 ring-line/50">
             {f.name ? <p className="mb-1 text-[11px] font-bold uppercase tracking-wide text-muted">{f.name}</p> : null}
             <p className="overflow-x-auto whitespace-pre-wrap break-words font-mono text-[13.5px] font-semibold leading-relaxed text-ink">
               <RichText text={f.formula} query={query} />
@@ -190,7 +190,7 @@ function VideoQuestions({ items, query }: { items: VideoQuestion[]; query?: stri
     <Box tone="accent" icon={<HelpCircle className="h-3.5 w-3.5" />} title={t(ui, 'notes.questions')}>
       <div className="space-y-2.5">
         {items.map((item, i) => (
-          <div key={i} className="rounded-xl bg-surface/70 p-2.5">
+          <div key={i} className="rounded-[18px] bg-surface/85 p-3 ring-1 ring-line/50">
             <p className="flex gap-2 text-[13.5px] font-semibold leading-snug text-ink">
               <span className="mt-[1px] grid h-[18px] w-[18px] shrink-0 place-items-center rounded-full bg-accent/12 text-[9px] font-extrabold text-accent">
                 Q
@@ -247,13 +247,13 @@ function ExamTip({ text, query }: { text: string; query?: string }) {
 function VisualBlock({ visual }: { visual: SectionVisual }) {
   const steps = visual.steps.slice(0, 6)
   const title = visual.title || (visual.kind === 'flow' ? 'Flow' : visual.kind === 'cycle' ? 'Cycle' : visual.kind === 'compare' ? 'Compare' : 'Key points')
-  const palette = ['#0F766E', '#2563EB', '#B45309', '#7C3AED', '#059669', '#DC2626']
+  const palette = ['#7045D8', '#2563EB', '#B45309', '#9333EA', '#059669', '#DC2626']
   if (visual.kind === 'compare') {
     const mid = Math.ceil(steps.length / 2)
     const left = steps.slice(0, mid)
     const right = steps.slice(mid)
     return (
-      <div className="mt-3 rounded-2xl border border-line bg-surface2/40 p-3">
+      <div className="mt-3 rounded-[20px] border border-line bg-surface2/60 p-3.5">
         <p className="mb-2 text-[10px] font-extrabold uppercase tracking-[0.1em] text-muted">{title}</p>
         <div className="grid grid-cols-2 gap-2">
           {[left, right].map((col, ci) => (
@@ -272,7 +272,7 @@ function VisualBlock({ visual }: { visual: SectionVisual }) {
   }
   if (visual.kind === 'cycle') {
     return (
-      <div className="mt-3 rounded-2xl border border-line bg-surface2/40 p-3">
+      <div className="mt-3 rounded-[20px] border border-line bg-surface2/60 p-3.5">
         <p className="mb-2 text-[10px] font-extrabold uppercase tracking-[0.1em] text-muted">{title}</p>
         <div className="flex flex-wrap items-center gap-1.5">
           {steps.map((s, i) => (
@@ -346,7 +346,7 @@ function PointList({ points, query }: { points: string[]; query?: string }) {
     <ul className="mt-3 space-y-2.5">
       {points.map((p, i) => (
         <li key={i} className="relative pl-4 text-[14.5px] leading-[1.78] text-ink/90">
-          <span className="absolute left-0 top-[0.72em] h-1.5 w-1.5 rounded-full bg-accent/75" />
+          <span className="absolute left-0 top-[0.72em] h-2 w-2 rounded-full bg-accent" />
           <RichText text={p} query={query} />
         </li>
       ))}
@@ -358,15 +358,15 @@ function SectionBlock({ section, index, videoId, query, onSeek }: { section: Sec
   return (
     <section
       id={`section-${index + 1}`}
-      className="scroll-mt-24 rounded-[22px] border border-line/80 bg-surface p-4 shadow-[var(--shadow-card)]"
+      className="scroll-mt-24 rounded-[26px] border border-line bg-surface p-4 shadow-[var(--shadow-card)] sm:p-5"
     >
       <div className="flex items-start gap-3">
-        <span className="mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-accent-soft text-[11px] font-extrabold text-accent ring-1 ring-accent/15">
+        <span className="mt-0.5 grid h-9 w-9 shrink-0 place-items-center rounded-full bg-accent text-[11.5px] font-black text-accent-ink shadow-[0_8px_16px_-8px_var(--c-accent)] ring-4 ring-accent-soft">
           {String(index + 1).padStart(2, '0')}
         </span>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-start justify-between gap-2">
-            <h2 className="min-w-0 text-[17px] font-extrabold leading-snug tracking-[-0.01em] text-ink">
+            <h2 className="min-w-0 text-[18px] font-extrabold leading-snug tracking-[-0.015em] text-ink">
               <RichText text={section.heading} query={query} />
             </h2>
             <TimestampChip seconds={section.startTime} videoId={videoId} onSeek={onSeek} />
@@ -380,7 +380,7 @@ function SectionBlock({ section, index, videoId, query, onSeek }: { section: Sec
       {section.questions?.length ? <VideoQuestions items={section.questions} query={query} /> : null}
 
       {section.subsections?.map((sub, i) => (
-        <div key={i} className="mt-4 rounded-2xl border border-line/70 bg-surface2/45 p-3.5">
+        <div key={i} className="mt-4 rounded-[20px] border border-accent/15 bg-surface2/60 p-3.5">
           <div className="flex flex-wrap items-center gap-2">
             <h3 className="text-[14px] font-bold text-ink">
               <RichText text={sub.heading} query={query} />
@@ -436,7 +436,7 @@ export function NotesView({
   return (
     <div className="note-prose">
       {showOverview && (!q || overviewMatch) ? (
-        <div className="mb-3 rounded-2xl border border-line bg-surface p-4">
+        <div className="mb-3 rounded-[24px] border border-accent/20 bg-accent-soft/40 p-4">
           <div className="mb-1.5 flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-accent">
             <BookOpen className="h-3.5 w-3.5" /> {t(ui, 'notes.overview')}
           </div>
@@ -463,9 +463,9 @@ export function NotesView({
       </div>
 
       {showSummary && summary.length ? (
-        <div className="mt-4 rounded-[22px] border border-accent/20 bg-gradient-to-b from-accent-soft/70 to-surface p-4 shadow-[var(--shadow-card)]">
-          <div className="mb-3 flex items-center gap-2">
-            <span className="grid h-7 w-7 place-items-center rounded-lg bg-accent text-accent-ink">
+        <div className="mt-4 rounded-[26px] border border-accent/25 border-l-4 border-l-accent bg-accent-soft/60 p-4 shadow-[var(--shadow-card)] sm:p-5">
+          <div className="mb-3 flex items-center gap-2.5">
+            <span className="grid h-9 w-9 place-items-center rounded-full bg-accent text-accent-ink shadow-[0_8px_16px_-8px_var(--c-accent)]">
               <Sparkles className="h-3.5 w-3.5" />
             </span>
             <div>
@@ -476,7 +476,7 @@ export function NotesView({
           <ol className="space-y-2">
             {summary.map((line, i) => (
               <li key={i} className="flex gap-2.5 text-[13.5px] leading-[1.7]">
-                <span className="mt-[2px] grid h-5 w-5 shrink-0 place-items-center rounded-md bg-accent/12 text-[10px] font-bold text-accent">
+                <span className="mt-[2px] grid h-6 w-6 shrink-0 place-items-center rounded-full bg-surface text-[10.5px] font-extrabold tabular-nums text-accent ring-1 ring-accent/30">
                   {i + 1}
                 </span>
                 <span className="text-ink/90">

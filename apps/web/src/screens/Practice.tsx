@@ -222,14 +222,14 @@ export function PracticeScreen() {
             </span>
           )}
         </div>
-        <div className="mx-auto h-1 w-full max-w-[680px] overflow-hidden bg-surface2">
-          <div className="h-full bg-accent transition-[width] duration-300" style={{ width: `${progress}%` }} />
+        <div className="mx-auto h-1.5 w-full max-w-[680px] overflow-hidden rounded-full bg-surface2">
+          <div className="h-full rounded-full bg-accent transition-[width] duration-300" style={{ width: `${progress}%` }} />
         </div>
       </header>
 
       <Screen className="pb-28 pt-4">
         <div className="flex items-center justify-between">
-          <span className="text-[11px] font-bold tabular-nums text-muted">
+          <span className="rounded-full bg-accent-soft px-3 py-1.5 text-[11px] font-extrabold tabular-nums text-accent">
             {t(ui, 'practice.questionOf', { n: index + 1, total })}
           </span>
           <div className="flex items-center gap-1.5">
@@ -255,13 +255,13 @@ export function PracticeScreen() {
           </div>
         </div>
 
-        <h1 className="mt-3 text-[19px] font-extrabold leading-[1.4] tracking-[-0.01em]">{current.question}</h1>
+        <h1 className="mt-4 text-[21px] font-extrabold leading-[1.38] tracking-[-0.015em]">{current.question}</h1>
 
         <div className="mt-4 space-y-2.5" role="group" aria-label={t(ui, 'practice.question')}>
           {current.options.map((option, i) => {
             const isSelected = selected === i
             const isCorrect = current.correctIndex === i
-            let style = 'border-line bg-surface hover:border-accent/40'
+            let style = 'border-line bg-surface hover:border-accent hover:bg-accent-soft/50 shadow-[var(--shadow-card)]'
             if (revealed) {
               if (isCorrect) style = 'border-good bg-good-soft'
               else if (isSelected) style = 'border-bad bg-bad-soft'
@@ -272,16 +272,16 @@ export function PracticeScreen() {
                 key={i}
                 onClick={() => choose(i)}
                 disabled={revealed}
-                className={`flex w-full items-center gap-3 rounded-2xl border p-3.5 text-left transition-all active:scale-[0.99] ${style}`}
+                className={`flex min-h-[3.75rem] w-full items-center gap-3.5 rounded-[22px] border-2 p-4 text-left transition-[background-color,border-color,transform,opacity] active:scale-[0.99] ${style}`}
                 aria-pressed={isSelected}
               >
                 <span
-                  className={`grid h-8 w-8 shrink-0 place-items-center rounded-xl border text-[12px] font-extrabold ${
+                  className={`grid h-10 w-10 shrink-0 place-items-center rounded-full border-2 text-[13px] font-extrabold ${
                     revealed && isCorrect
                       ? 'border-good bg-good text-white'
                       : revealed && isSelected
                         ? 'border-bad bg-bad text-white'
-                        : 'border-line bg-surface2 text-muted'
+                        : 'border-accent/30 bg-accent-soft text-accent'
                   }`}
                 >
                   {revealed && isCorrect ? (
@@ -301,7 +301,7 @@ export function PracticeScreen() {
         {revealed ? (
           <div className="animate-fade-up mt-4">
             <div
-              className={`rounded-2xl border p-4 ${
+              className={`rounded-[24px] border-2 p-4 sm:p-5 ${
                 timedOut ? 'border-warn/25 bg-warn-soft/70' : correct ? 'border-good/25 bg-good-soft/60' : 'border-bad/25 bg-bad-soft/60'
               }`}
             >
@@ -349,7 +349,7 @@ export function PracticeScreen() {
         )}
 
         <button
-          className="btn btn-primary mt-5 h-12 w-full text-[14.5px]"
+          className="btn btn-primary mt-5 h-[52px] w-full text-[15px]"
           onClick={next}
           disabled={!revealed || saveAttempt.isPending}
         >

@@ -9,7 +9,7 @@
 import { AppError, type McqCountPref, type NotesData, type NotesLang, type NotesStyle } from '@/lib/types'
 import { buildNotesPrompt, NOTES_RESPONSE_SCHEMA, NOTES_SYSTEM } from './ai/prompts'
 import { normalizeGeneratedNotes } from './ai/schema'
-import { currentApiKeys, useSettings } from './settings'
+import { bundledApiKey, currentApiKeys, useSettings } from './settings'
 
 const API_BASE = 'https://generativelanguage.googleapis.com/v1beta'
 
@@ -208,7 +208,7 @@ export interface GenerateNotesInput {
 }
 
 export async function generateNotes(input: GenerateNotesInput): Promise<NotesData> {
-  const apiKey = input.apiKey.trim()
+  const apiKey = input.apiKey.trim() || bundledApiKey()
   if (!apiKey) throw new AppError('API_KEY_INVALID', 'Add your Gemini API key in Profile → AI settings.')
 
   const model = await resolveModel(apiKey, input.model)

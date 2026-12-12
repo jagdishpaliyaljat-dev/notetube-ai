@@ -81,19 +81,19 @@ export function LibraryScreen() {
         {/* Minimal editorial header */}
         <section className="animate-fade-up pt-1">
           <div className="flex items-baseline justify-between gap-3">
-            <h1 className="text-[28px] font-black tracking-[-0.03em]">{t(ui, 'library.title')}</h1>
-            <span className="rounded-full border border-line/80 bg-surface px-2.5 py-0.5 text-[11px] font-bold tabular-nums text-muted">
+            <h1 className="text-[32px] font-black tracking-[-0.035em]">{t(ui, 'library.title')}</h1>
+            <span className="rounded-full border border-accent/25 bg-accent-soft px-3 py-1.5 text-[11px] font-extrabold tabular-nums text-accent">
               {t(ui, 'library.items', { n: filtered.length })}
             </span>
           </div>
-          <p className="mt-1 text-[13px] leading-relaxed text-muted">{t(ui, 'library.subtitle')}</p>
+          <p className="mt-1.5 text-[13.5px] leading-relaxed text-muted">{t(ui, 'library.subtitle')}</p>
         </section>
 
         {/* Search bar */}
         <div className="relative mt-4">
-          <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
+          <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-accent" />
           <input
-            className="field h-11 rounded-2xl border-line/90 bg-surface pl-10 pr-10 text-[13.5px] shadow-xs"
+            className="field h-[52px] pl-11 pr-12 text-[14px] shadow-[var(--shadow-card)]"
             placeholder={t(ui, 'library.searchPlaceholder')}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
@@ -101,7 +101,7 @@ export function LibraryScreen() {
           />
           {query ? (
             <button
-              className="absolute right-2 top-1/2 grid h-7 w-7 -translate-y-1/2 place-items-center rounded-lg text-muted transition-colors hover:bg-surface2 hover:text-ink"
+              className="absolute right-2 top-1/2 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-full text-muted transition-colors hover:bg-accent-soft hover:text-accent"
               onClick={() => setQuery('')}
               aria-label={t(ui, 'common.clear')}
             >
@@ -117,10 +117,10 @@ export function LibraryScreen() {
             return (
               <button
                 key={f.value}
-                className={`h-8 shrink-0 rounded-full border px-3.5 text-[11.5px] font-bold transition-all ${
+                className={`min-h-10 shrink-0 rounded-full border px-4 text-[12px] font-extrabold transition-[background-color,color,transform,border-color] active:scale-95 ${
                   active
-                    ? 'border-accent bg-accent text-accent-ink shadow-xs'
-                    : 'border-line/80 bg-surface/80 text-muted hover:border-line hover:text-ink'
+                    ? 'border-accent bg-accent text-accent-ink shadow-[0_8px_16px_-8px_var(--c-accent)]'
+                    : 'border-line bg-surface text-muted hover:border-accent/40 hover:text-accent'
                 }`}
                 data-active={active}
                 onClick={() => setLang(f.value)}
@@ -183,7 +183,7 @@ export function LibraryScreen() {
               return (
                 <div
                   key={note.id}
-                  className="group flex items-stretch gap-2 rounded-[20px] border border-line/80 bg-surface/90 p-2.5 transition-all hover:border-accent/35"
+                  className="group lift flex items-stretch gap-2 rounded-[24px] border border-line bg-surface p-2.5 shadow-[var(--shadow-card)]"
                 >
                   <Link
                     to={`/notes/${note.id}`}
@@ -191,7 +191,7 @@ export function LibraryScreen() {
                     aria-label={t(ui, 'a11y.openNotes', { title: note.data.title })}
                   >
                     <div className="relative shrink-0">
-                      <Thumb src={note.data.thumbnail} alt="" className="h-[70px] w-[112px]" rounded="rounded-xl" showPlay={false} />
+                      <Thumb src={note.data.thumbnail} alt="" className="h-[70px] w-[112px]" rounded="rounded-[16px]" showPlay={false} />
                       {note.data.durationSec && note.data.durationSec > 0 ? (
                         <span className="absolute bottom-1 right-1 rounded-md bg-black/75 px-1.5 py-0.5 text-[9px] font-bold tabular-nums text-white backdrop-blur-xs">
                           {formatDuration(note.data.durationSec, ui)}
@@ -214,7 +214,7 @@ export function LibraryScreen() {
                     <ChevronRight className="hidden h-4 w-4 shrink-0 text-muted/70 transition-transform group-hover:translate-x-0.5 group-hover:text-accent sm:block" />
                   </Link>
                   <button
-                    className="grid w-9 shrink-0 place-items-center self-center rounded-xl text-muted/70 transition-colors hover:bg-bad-soft hover:text-bad"
+                    className="grid h-11 w-11 shrink-0 place-items-center self-center rounded-full text-muted transition-colors hover:bg-bad-soft hover:text-bad"
                     onClick={() => setPendingDelete(note.id)}
                     aria-label={`${t(ui, 'common.delete')} — ${note.data.title}`}
                   >

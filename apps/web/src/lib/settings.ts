@@ -25,16 +25,37 @@ const RETIRED: Record<string, string> = {
   'gemini-2.0-flash-lite': 'gemini-3.5-flash-lite'
 }
 
+/** Per-device daily cap for generations served by the built-in key. */
+export const BUNDLED_DAILY_LIMIT = 3
+
 interface SettingsState {
   apiKeys: string[]
   activeKeyIndex: number
   model: string
+  bundledUsageDate: string
+  bundledUsageCount: number
+  recordBundledUse: () => void
   addApiKey: (key: string) => boolean
   removeApiKey: (index: number) => void
   clearApiKeys: () => void
   setActiveKeyIndex: (index: number) => void
   setActiveKeyValue: (key: string) => void
   setModel: (model: string) => void
+}
+
+function todayKey(d = new Date()): string {
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
+}
+
+/**
+ * Built-in Gemini key shipped inside the app build (injected at build time
+ * from the VITE_BUNDLED_GEMINI_KEY env var / CI secret, never committed).
+ * Lets every installed copy generate notes without the user adding a key;
+ * user keys always take priority in the rotation order.
+ */
+export function bundledApiKey(): string {
+  return (import.meta.env.VITE_BUNDLED_GEMINI_KEY ?? '').trim()
 }
 
 const migrateModel = (model?: string): string =>
@@ -55,6 +76,15 @@ export const useSettings = create<SettingsState>()(
       apiKeys: [],
       activeKeyIndex: 0,
       model: DEFAULT_MODEL,
+      bundledUsageDate: todayKey(),
+      bundledUsageCount: 0,
+      recordBundledUse: () =>
+        set((state) => {
+          const today = todayKey()
+          return state.bundledUsageDate === today
+            ? { bundledUsageCount: state.bundledUsageCount + 1 }
+            : { bundledUsageDate: today, bundledUsageCount: 1 }
+        }),
       addApiKey: (key) => {
         const value = key.trim()
         if (!value) return false
@@ -87,18 +117,29 @@ export const useSettings = create<SettingsState>()(
     }),
     {
       name: 'notetube.device',
-      version: 3,
-      partialize: (state) => ({ apiKeys: state.apiKeys, activeKeyIndex: state.activeKeyIndex, model: state.model }),
+      version: 4,
+      partialize: (state) => ({
+        apiKeys: state.apiKeys,
+        activeKeyIndex: state.activeKeyIndex,
+        model: state.model,
+        bundledUsageDate: state.bundledUsageDate,
+        bundledUsageCount: state.bundledUsageCount
+      }),
       migrate: (persisted, version) => {
         const state = (persisted ?? {}) as Record<string, unknown>
         const model = migrateModel(typeof state.model === 'string' ? state.model : undefined)
+        const usage = {
+          bundledUsageDate: typeof state.bundledUsageDate === 'string' ? state.bundledUsageDate : todayKey(),
+          bundledUsageCount: typeof state.bundledUsageCount === 'number' ? state.bundledUsageCount : 0
+        }
         if (version >= 3 && Array.isArray(state.apiKeys)) {
           const apiKeys = (state.apiKeys as unknown[]).filter((k): k is string => typeof k === 'string' && k.trim().length > 0)
           const active = typeof state.activeKeyIndex === 'number' ? state.activeKeyIndex : 0
           return {
             apiKeys,
             activeKeyIndex: apiKeys.length ? Math.min(Math.max(0, active), apiKeys.length - 1) : 0,
-            model
+            model,
+            ...usage
           } as SettingsState
         }
         // v1/v2 single-key shape -> one-element list.
@@ -106,7 +147,8 @@ export const useSettings = create<SettingsState>()(
         return {
           apiKeys: legacy ? [legacy] : [],
           activeKeyIndex: 0,
-          model
+          model,
+          ...usage
         } as SettingsState
       }
     }
@@ -119,17 +161,44 @@ export function currentApiKey(): string {
   return (apiKeys[Math.min(activeKeyIndex, Math.max(0, apiKeys.length - 1))] ?? '').trim()
 }
 
-/** All saved keys in rotation order, starting with the preferred/active key. */
+/** All saved keys in rotation order, starting with the preferred/active key. The built-in key (if shipped) is appended last as fallback. */
 export function currentApiKeys(preferred?: string): string[] {
   const { apiKeys, activeKeyIndex } = useSettings.getState()
   const ordered = rotatedKeys(apiKeys, activeKeyIndex)
-  if (!preferred?.trim()) return ordered
-  const first = preferred.trim()
-  return [first, ...ordered.filter((k) => k !== first)]
+  const base = !preferred?.trim() ? ordered : [preferred.trim(), ...ordered.filter((k) => k !== preferred.trim())]
+  const bundled = bundledApiKey()
+  if (bundled && !base.includes(bundled)) base.push(bundled)
+  return base
 }
 
 export function hasApiKey(): boolean {
   return currentApiKeys().some((k) => k.length > 10)
+}
+
+/** True only when the user saved at least one key of their own. */
+export function hasUserKey(): boolean {
+  return useSettings.getState().apiKeys.some((k) => k.trim().length > 10)
+}
+
+/** True when generation can run live: a user key exists or the build ships a built-in key. */
+export function hasUsableKey(): boolean {
+  return hasApiKey()
+}
+
+export function bundledUsesToday(): number {
+  const { bundledUsageDate, bundledUsageCount } = useSettings.getState()
+  return bundledUsageDate === todayKey() ? bundledUsageCount : 0
+}
+
+/** Pure helper so components can subscribe to just the derived numbers. */
+export function bundledStatsFor(date: string, count: number): { used: number; reached: boolean } {
+  const used = date === todayKey() ? count : 0
+  return { used, reached: bundledApiKey().length > 0 && used >= BUNDLED_DAILY_LIMIT }
+}
+
+export function bundledLimitReached(): boolean {
+  const { bundledUsageDate, bundledUsageCount } = useSettings.getState()
+  return bundledStatsFor(bundledUsageDate, bundledUsageCount).reached
 }
 
 export function currentModel(): string {

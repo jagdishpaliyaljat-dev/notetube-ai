@@ -35,9 +35,9 @@ export function Sheet({ open, onClose, title, children, footer, closeLabel = 'Cl
       <button className="absolute inset-0 bg-black/55 backdrop-blur-[2px]" aria-label={closeLabel} onClick={onClose} tabIndex={-1} />
       <div
         ref={ref}
-        className="animate-sheet relative w-full max-w-[520px] rounded-t-[1.75rem] border border-line bg-surface p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-2xl sm:rounded-[1.75rem] sm:pb-5"
+        className="animate-sheet relative w-full max-w-[520px] rounded-t-[2rem] border border-line bg-surface p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-float sm:rounded-[2rem] sm:pb-5"
       >
-        <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-line sm:hidden" />
+        <div className="mx-auto mb-4 h-1.5 w-12 rounded-full bg-accent/30 sm:hidden" />
         <div className="mb-3 flex items-start justify-between gap-4">
           <h2 id={titleId} className="text-lg font-bold leading-snug">
             {title}

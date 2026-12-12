@@ -151,7 +151,7 @@ export function ProcessingScreen() {
         {job ? (
           <div className="animate-fade-up">
             <div className="flex items-center gap-3">
-              <Thumb src={job.thumbnail} alt={job.title} className="h-[58px] w-[102px]" rounded="rounded-xl" showPlay={false} />
+              <Thumb src={job.thumbnail} alt={job.title} className="h-[58px] w-[102px]" rounded="rounded-[16px]" showPlay={false} />
               <div className="min-w-0 flex-1">
                 <p className="line-clamp-2 text-[13.5px] font-bold leading-snug">{job.title}</p>
                 <p className="mt-1 text-[11px] font-medium text-muted">
@@ -163,7 +163,7 @@ export function ProcessingScreen() {
 
             {failed ? (
               <div className="card mt-5 p-5 text-center">
-                <div className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-bad-soft text-bad">
+                <div className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-bad-soft text-bad ring-8 ring-bad-soft/50">
                   <AlertTriangle className="h-6 w-6" />
                 </div>
                 <h1 className="mt-3 text-lg font-extrabold">{t(ui, 'processing.failed')}</h1>
@@ -184,7 +184,7 @@ export function ProcessingScreen() {
               </div>
             ) : cancelled ? (
               <div className="card mt-5 p-5 text-center">
-                <div className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-surface2 text-muted">
+                <div className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-surface2 text-muted ring-8 ring-surface2/50">
                   <X className="h-6 w-6" />
                 </div>
                 <h1 className="mt-3 text-lg font-extrabold">{t(ui, 'processing.cancelled')}</h1>
@@ -203,7 +203,7 @@ export function ProcessingScreen() {
             ) : (
               <>
                 <div className="card relative mt-5 overflow-hidden p-5">
-                  <div className="pointer-events-none absolute -right-16 -top-16 h-44 w-44 rounded-full bg-accent/10 blur-2xl" />
+                  <div className="pointer-events-none absolute -right-16 -top-16 h-44 w-44 rounded-full bg-accent/20 blur-2xl" />
                   <div className="flex items-center gap-5">
                     <ProgressRing value={progress} done={done} />
                     <div className="min-w-0 flex-1">
@@ -232,7 +232,7 @@ export function ProcessingScreen() {
                     </div>
                   </div>
 
-                  <div className="mt-4 h-1.5 overflow-hidden rounded-full bg-surface2">
+                  <div className="mt-4 h-2.5 overflow-hidden rounded-full bg-surface2">
                     <div className="h-full rounded-full bg-accent transition-[width] duration-700 ease-out" style={{ width: `${progress}%` }} />
                   </div>
 
@@ -253,7 +253,7 @@ export function ProcessingScreen() {
                     return (
                       <li key={step.title} className="flex items-center gap-3 p-3" aria-current={state === 'active' ? 'step' : undefined}>
                         <span
-                          className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl transition-colors ${
+                          className={`grid h-11 w-11 shrink-0 place-items-center rounded-full transition-colors ${
                             state === 'done'
                               ? 'bg-good-soft text-good'
                               : state === 'active'

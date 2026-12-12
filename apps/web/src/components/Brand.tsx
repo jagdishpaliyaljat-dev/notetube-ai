@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 export function Logo({ size = 36, className = '' }: { size?: number; className?: string }) {
   return (
     <span
-      className={`relative inline-grid shrink-0 place-items-center overflow-hidden rounded-[28%] bg-accent text-accent-ink shadow-[0_6px_18px_-10px_color-mix(in_srgb,var(--c-accent)_75%,transparent)] ${className}`}
+      className={`relative inline-grid shrink-0 place-items-center overflow-hidden rounded-[32%] bg-accent text-accent-ink shadow-[0_10px_22px_-10px_color-mix(in_srgb,var(--c-accent)_80%,transparent)] ring-1 ring-white/25 ${className}`}
       style={{ width: size, height: size }}
       aria-hidden="true"
     >
@@ -30,9 +30,10 @@ export function Logo({ size = 36, className = '' }: { size?: number; className?:
 
 export function Wordmark({ size = 18 }: { size?: number }) {
   return (
-    <span className="flex items-center gap-1.5 font-extrabold tracking-[-0.03em]" style={{ fontSize: size }}>
+    <span className="flex items-center gap-1.5 font-extrabold tracking-[-0.035em]" style={{ fontSize: size }}>
       <span>
         Disha<span className="text-accent"> AI</span>
+        <span className="ml-1 inline-block h-[0.32em] w-[0.32em] rounded-full bg-accent align-baseline" aria-hidden="true" />
       </span>
     </span>
   )

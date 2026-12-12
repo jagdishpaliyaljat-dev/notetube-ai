@@ -12,7 +12,7 @@ export function Toaster() {
           <div
             key={toast.id}
             role="status"
-            className="animate-fade-up pointer-events-auto flex w-full max-w-[480px] items-center gap-2.5 rounded-2xl border border-line bg-surface/95 px-3.5 py-2.5 text-[13.5px] font-medium shadow-lg backdrop-blur-xl"
+            className="animate-fade-up pointer-events-auto flex w-full max-w-[480px] items-center gap-2.5 rounded-full border border-accent/25 bg-surface/95 py-2.5 pl-4 pr-2.5 text-[13.5px] font-semibold shadow-float backdrop-blur-xl"
           >
             <Icon
               className={`h-[18px] w-[18px] shrink-0 ${
@@ -20,7 +20,7 @@ export function Toaster() {
               }`}
             />
             <span className="min-w-0 flex-1 leading-snug">{toast.message}</span>
-            <button onClick={() => dismiss(toast.id)} className="shrink-0 rounded-lg p-1 text-muted" aria-label="Dismiss">
+            <button onClick={() => dismiss(toast.id)} className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-muted transition-colors hover:bg-accent-soft hover:text-accent" aria-label="Dismiss">
               <X className="h-4 w-4" />
             </button>
           </div>

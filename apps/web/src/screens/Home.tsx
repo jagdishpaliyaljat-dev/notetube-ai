@@ -20,7 +20,7 @@ import { errorText } from '@/lib/errors'
 import { formatDuration, notesLanguageLabel, relativeDate } from '@/lib/format'
 import { t } from '@/lib/i18n'
 import { readClipboard } from '@/lib/clipboard'
-import { useSettings } from '@/lib/settings'
+import { bundledApiKey, bundledStatsFor, useSettings } from '@/lib/settings'
 import type { NoteRecord, NotesLang, NotesStyle } from '@/lib/types'
 import { usePrefs } from '@/store/prefs'
 import { toast } from '@/store/toasts'
@@ -37,10 +37,10 @@ function RecentRow({ note }: { note: NoteRecord }) {
   return (
     <Link
       to={`/notes/${note.id}`}
-      className="group flex items-center gap-3.5 rounded-2xl border border-line/70 bg-surface/80 p-2.5 transition-all hover:border-accent/35 active:scale-[0.99]"
+      className="group lift flex items-center gap-3.5 rounded-[22px] border border-line bg-surface p-2.5 shadow-[var(--shadow-card)] active:scale-[0.99]"
       aria-label={t(ui, 'a11y.openNotes', { title: note.data.title })}
     >
-      <Thumb src={note.data.thumbnail} alt="" className="h-14 w-24 shrink-0" rounded="rounded-xl" showPlay={false} />
+      <Thumb src={note.data.thumbnail} alt="" className="h-14 w-24 shrink-0" rounded="rounded-[14px]" showPlay={false} />
       <div className="min-w-0 flex-1 py-0.5">
         <p className="line-clamp-2 text-[13.5px] font-bold leading-snug tracking-[-0.01em]">{note.data.title}</p>
         <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[10.5px] font-semibold text-muted">
@@ -50,7 +50,9 @@ function RecentRow({ note }: { note: NoteRecord }) {
           <span>{relativeDate(note.createdAt, ui)}</span>
         </div>
       </div>
-      <ChevronRight className="h-4 w-4 shrink-0 text-muted/70 transition-transform group-hover:translate-x-0.5 group-hover:text-accent" />
+      <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-accent-soft text-accent transition-transform duration-200 group-hover:translate-x-0.5">
+        <ChevronRight className="h-4 w-4" strokeWidth={2.5} />
+      </span>
     </Link>
   )
 }
@@ -64,6 +66,8 @@ export function HomeScreen() {
   const setStyle = usePrefs((s) => s.setStyle)
   const setMcqCount = usePrefs((s) => s.setMcqCount)
   const hasKey = useSettings((s) => s.apiKeys.length > 0)
+  const bundledOut = useSettings((s) => bundledStatsFor(s.bundledUsageDate, s.bundledUsageCount).reached)
+  const showKeyBanner = !hasKey && (bundledApiKey().length === 0 || bundledOut)
 
   const [input, setInput] = useState('')
   const [touched, setTouched] = useState(false)
@@ -172,23 +176,23 @@ export function HomeScreen() {
         <section className="relative animate-fade-up pb-6 pt-2">
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute -top-6 left-1/2 h-40 w-72 -translate-x-1/2 rounded-full bg-accent/12 blur-3xl"
+            className="pointer-events-none absolute -top-8 left-1/2 h-48 w-80 -translate-x-1/2 rounded-full bg-accent/20 blur-3xl"
           />
           <div className="relative">
-            <div className="inline-flex items-center gap-2 rounded-full border border-line/80 bg-surface/80 px-3 py-1 backdrop-blur-md">
-              <span className="h-1.5 w-1.5 rounded-full bg-accent" />
-              <span className="text-[10.5px] font-bold uppercase tracking-[0.12em] text-muted">
+            <div className="inline-flex items-center gap-2 rounded-full border border-accent/25 bg-accent-soft px-3.5 py-1.5">
+              <span className="h-2 w-2 rounded-full bg-accent" />
+              <span className="text-[10.5px] font-extrabold uppercase tracking-[0.14em] text-accent">
                 {t(ui, 'home.kicker')}
               </span>
             </div>
 
-            <h1 className="mt-4 text-[32px] font-black leading-[1.06] tracking-[-0.03em] sm:text-[36px]">
+            <h1 className="mt-4 text-[36px] font-black leading-[1.05] tracking-[-0.035em] sm:text-[44px]">
               {t(ui, 'home.title')}{' '}
-              <span className="bg-gradient-to-r from-accent to-accent/70 bg-clip-text text-transparent">
+              <span className="text-accent underline decoration-accent/30 decoration-[0.1em] underline-offset-[0.16em]">
                 {t(ui, 'home.titleAccent')}
               </span>
             </h1>
-            <p className="mt-2.5 max-w-[46ch] text-[13.5px] leading-relaxed text-muted">
+            <p className="mt-3 max-w-[46ch] text-[14px] leading-relaxed text-muted">
               {t(ui, 'home.subtitle')}
             </p>
           </div>
@@ -196,7 +200,7 @@ export function HomeScreen() {
 
         {/* Studio command card */}
         <section
-          className="animate-fade-up rounded-[24px] border border-line/90 bg-surface p-4 shadow-[var(--shadow-card)] sm:p-5"
+          className="animate-fade-up rounded-[28px] border border-accent/20 bg-surface p-4 shadow-float sm:p-5"
           style={{ animationDelay: '40ms' }}
         >
           <div className="mb-2 flex items-center justify-between gap-2">
@@ -206,7 +210,7 @@ export function HomeScreen() {
             <button
               type="button"
               onClick={() => setInput(DEMO_VIDEO.url)}
-              className="inline-flex items-center gap-1 rounded-full bg-accent-soft/80 px-2.5 py-1 text-[10.5px] font-bold text-accent transition-opacity hover:opacity-85"
+              className="inline-flex min-h-9 items-center gap-1.5 rounded-full bg-accent px-3 text-[11px] font-extrabold text-accent-ink shadow-[0_8px_16px_-8px_var(--c-accent)] transition-transform active:scale-95"
             >
               <Play className="h-2.5 w-2.5 fill-current" />
               {t(ui, 'home.demo')}
@@ -214,10 +218,10 @@ export function HomeScreen() {
           </div>
 
           <div className="relative">
-            <Link2 className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
+            <Link2 className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-accent" />
             <input
               id="yt-link"
-              className={`field h-12 rounded-2xl pl-10 pr-[82px] text-[14px] ${
+              className={`field h-[52px] pl-11 pr-[96px] text-[14px] ${
                 showFormatError ? 'border-bad' : 'focus:border-accent'
               }`}
               placeholder={t(ui, 'home.placeholder')}
@@ -237,7 +241,7 @@ export function HomeScreen() {
             <button
               type="button"
               onClick={() => void paste()}
-              className="absolute right-1.5 top-1/2 flex -translate-y-1/2 items-center gap-1.5 rounded-xl bg-surface2 px-3 py-2 text-[11.5px] font-bold text-ink transition-colors hover:bg-line/60"
+              className="absolute right-1.5 top-1/2 flex min-h-10 -translate-y-1/2 items-center gap-1.5 rounded-full bg-accent-soft px-3.5 text-[11.5px] font-extrabold text-accent transition-transform active:scale-95"
             >
               <ClipboardPaste className="h-3.5 w-3.5" />
               {t(ui, 'home.paste')}
@@ -257,13 +261,13 @@ export function HomeScreen() {
           ) : null}
 
           {playlist ? (
-            <div className="animate-fade-up mt-3.5 rounded-2xl border border-accent/25 bg-accent-soft/30 p-3">
+            <div className="animate-fade-up mt-3.5 rounded-[22px] border border-accent/30 bg-accent-soft/50 p-3">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex min-w-0 items-center gap-2">
                   <ListVideo className="h-4 w-4 shrink-0 text-accent" />
                   <p className="truncate text-[12.5px] font-bold">{playlist.title}</p>
                 </div>
-                <span className="shrink-0 rounded-full bg-accent/15 px-2 py-0.5 text-[10px] font-bold text-accent">
+                <span className="shrink-0 rounded-full bg-accent px-2.5 py-1 text-[10px] font-extrabold text-accent-ink">
                   {playlist.items.length} {ui === 'hi' ? 'वीडियो' : 'videos'}
                 </span>
               </div>
@@ -276,9 +280,9 @@ export function HomeScreen() {
                       key={item.videoId}
                       type="button"
                       onClick={() => setSelectedVideoId(item.videoId)}
-                      className={`flex w-full items-center gap-2.5 rounded-xl border p-1.5 text-left transition-all ${
+                      className={`flex min-h-12 w-full items-center gap-2.5 rounded-2xl border p-1.5 text-left transition-[background-color,border-color,transform] active:scale-[0.99] ${
                         selected
-                          ? 'border-accent bg-surface shadow-xs'
+                          ? 'border-accent bg-surface shadow-[var(--shadow-card)]'
                           : 'border-transparent bg-surface/60 hover:bg-surface'
                       }`}
                     >
@@ -312,7 +316,7 @@ export function HomeScreen() {
           ) : null}
 
           {meta ? (
-            <div className="animate-fade-up mt-3.5 rounded-2xl border border-line/80 bg-surface2/35 p-2.5">
+            <div className="animate-fade-up mt-3.5 rounded-[22px] border border-line bg-surface2/60 p-3">
               <div className="flex items-center gap-3">
                 <Thumb src={meta.thumbnail} alt={meta.title} className="h-12 w-[86px]" rounded="rounded-xl" showPlay={false} />
                 <div className="min-w-0 flex-1">
@@ -391,16 +395,18 @@ export function HomeScreen() {
                     type="button"
                     onClick={() => setStyle(opt.value)}
                     data-active={active}
-                    className={`rounded-2xl border px-3 py-2.5 text-left transition-all ${
+                    className={`min-h-[4.25rem] rounded-[20px] border-2 px-3.5 py-3 text-left transition-[background-color,border-color,transform] active:scale-[0.98] ${
                       active
-                        ? 'border-accent/60 bg-accent-soft/65'
-                        : 'border-line/80 bg-surface2/30 hover:border-line'
+                        ? 'border-accent bg-accent-soft shadow-[var(--shadow-card)]'
+                        : 'border-line bg-surface2/40 hover:border-accent/40'
                     }`}
                     aria-pressed={active}
                   >
                     <span className="flex items-center justify-between gap-1">
                       <span className={`text-[12.5px] font-bold ${active ? 'text-accent' : 'text-ink'}`}>{opt.title}</span>
-                      <span className={`h-1.5 w-1.5 rounded-full ${active ? 'bg-accent' : 'bg-transparent'}`} />
+                      <span className={`grid h-5 w-5 shrink-0 place-items-center rounded-full border-2 ${active ? 'border-accent bg-accent' : 'border-line bg-transparent'}`}>
+                        {active ? <Check className="h-3 w-3 text-accent-ink" strokeWidth={3.5} /> : null}
+                      </span>
                     </span>
                     <span className="mt-0.5 block text-[10.5px] leading-snug text-muted">{opt.sub}</span>
                   </button>
@@ -408,7 +414,7 @@ export function HomeScreen() {
               })}
             </div>
 
-            <div className="rounded-2xl border border-line/80 bg-surface2/30 px-3 py-2.5">
+            <div className="rounded-[20px] border border-accent/15 bg-accent-soft/35 px-3.5 py-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-[11.5px] font-bold text-muted">{t(ui, 'home.mcqLabel')}</span>
                 <div className="flex flex-wrap items-center gap-1">
@@ -423,10 +429,10 @@ export function HomeScreen() {
                           setMcqCount(n)
                         }}
                         data-active={active}
-                        className={`rounded-xl px-2.5 py-1 text-[12px] font-bold transition-all ${
+                        className={`min-h-10 rounded-full px-3.5 text-[12.5px] font-extrabold tabular-nums transition-[background-color,color,transform] active:scale-95 ${
                           active
-                            ? 'bg-accent text-accent-ink shadow-sm'
-                            : 'text-muted hover:text-ink'
+                            ? 'bg-accent text-accent-ink shadow-[0_8px_16px_-8px_var(--c-accent)]'
+                            : 'bg-surface text-muted hover:text-accent'
                         }`}
                         aria-pressed={active}
                       >
@@ -441,10 +447,10 @@ export function HomeScreen() {
                       setMcqCount('auto')
                     }}
                     data-active={!customOpen && mcqCount === 'auto'}
-                    className={`inline-flex items-center gap-1 rounded-xl px-2.5 py-1 text-[12px] font-bold transition-all ${
+                    className={`inline-flex min-h-10 items-center gap-1 rounded-full px-3.5 text-[12.5px] font-extrabold transition-[background-color,color,transform] active:scale-95 ${
                       !customOpen && mcqCount === 'auto'
-                        ? 'bg-accent text-accent-ink shadow-sm'
-                        : 'text-muted hover:text-ink'
+                        ? 'bg-accent text-accent-ink shadow-[0_8px_16px_-8px_var(--c-accent)]'
+                        : 'bg-surface text-muted hover:text-accent'
                     }`}
                     aria-pressed={!customOpen && mcqCount === 'auto'}
                   >
@@ -460,10 +466,10 @@ export function HomeScreen() {
                       setMcqCount(num)
                     }}
                     data-active={customOpen}
-                    className={`rounded-xl px-2.5 py-1 text-[12px] font-bold transition-all ${
+                    className={`min-h-10 rounded-full px-3.5 text-[12.5px] font-extrabold transition-[background-color,color,transform] active:scale-95 ${
                       customOpen
-                        ? 'bg-accent text-accent-ink shadow-sm'
-                        : 'text-muted hover:text-ink'
+                        ? 'bg-accent text-accent-ink shadow-[0_8px_16px_-8px_var(--c-accent)]'
+                        : 'bg-surface text-muted hover:text-accent'
                     }`}
                     aria-pressed={customOpen}
                   >
@@ -516,7 +522,7 @@ export function HomeScreen() {
           ) : null}
 
           <button
-            className="btn btn-primary mt-4 h-12 w-full rounded-2xl text-[14.5px] shadow-[0_10px_24px_-8px_var(--c-accent)] disabled:shadow-none"
+            className="btn btn-primary mt-5 h-[52px] w-full text-[15px] disabled:shadow-none"
             onClick={generate}
             disabled={!canGenerate || blocked}
           >
@@ -536,13 +542,13 @@ export function HomeScreen() {
           </p>
         </section>
 
-        {/* Minimal API key notice when running in demo mode */}
-        {!hasKey ? (
+        {/* Key notice: only when no user key and built-in is missing/exhausted */}
+        {showKeyBanner ? (
           <Link
             to="/profile"
-            className="mt-4 flex items-center gap-3 rounded-2xl border border-accent/25 bg-accent-soft/45 px-3.5 py-2.5 transition-colors hover:bg-accent-soft/70"
+            className="lift mt-4 flex min-h-[3.75rem] items-center gap-3 rounded-[22px] border border-accent/30 bg-accent-soft/70 px-4 py-3"
           >
-            <span className="grid h-7 w-7 shrink-0 place-items-center rounded-xl bg-accent/15 text-accent">
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-accent text-accent-ink shadow-[0_8px_16px_-8px_var(--c-accent)]">
               <KeyRound className="h-3.5 w-3.5" />
             </span>
             <span className="min-w-0 flex-1">
@@ -562,7 +568,7 @@ export function HomeScreen() {
               {t(ui, 'home.recent')}
             </h2>
             {recent.length > 0 ? (
-              <Link to="/library" className="inline-flex items-center gap-0.5 text-[12px] font-bold text-accent">
+              <Link to="/library" className="-mr-2 inline-flex min-h-11 items-center gap-0.5 px-2 text-[12.5px] font-extrabold text-accent">
                 {t(ui, 'common.viewAll')}
                 <ChevronRight className="h-3.5 w-3.5" />
               </Link>
@@ -581,8 +587,10 @@ export function HomeScreen() {
               ))}
             </div>
           ) : (
-            <div className="rounded-2xl border border-dashed border-line/90 bg-surface/40 px-5 py-7 text-center">
-              <Sparkles className="mx-auto h-5 w-5 text-accent/70" />
+            <div className="rounded-[24px] border border-dashed border-accent/35 bg-accent-soft/40 px-5 py-8 text-center">
+              <span className="mx-auto grid h-12 w-12 place-items-center rounded-full bg-accent-soft text-accent ring-4 ring-accent-soft/50">
+                <Sparkles className="h-5 w-5" />
+              </span>
               <p className="mt-2 text-[13.5px] font-bold">{t(ui, 'home.recentEmpty')}</p>
               <p className="mt-1 text-[12px] leading-relaxed text-muted">{t(ui, 'home.recentEmptySub')}</p>
             </div>
@@ -594,15 +602,15 @@ export function HomeScreen() {
           <h2 className="mb-3 text-[13px] font-extrabold uppercase tracking-[0.08em] text-muted">
             {t(ui, 'home.howItWorks')}
           </h2>
-          <div className="grid grid-cols-3 divide-x divide-line/70 rounded-2xl border border-line/80 bg-surface/60 py-3">
+          <div className="grid grid-cols-3 gap-2">
             {[
               { step: '01', text: t(ui, 'home.how1') },
               { step: '02', text: t(ui, 'home.how2') },
               { step: '03', text: t(ui, 'home.how3') }
             ].map((item) => (
-              <div key={item.step} className="px-3">
-                <span className="text-[10px] font-black tracking-[0.14em] text-accent">{item.step}</span>
-                <p className="mt-1 text-[11px] font-semibold leading-snug text-ink/90">{item.text}</p>
+              <div key={item.step} className="rounded-[20px] border border-line bg-surface p-3 shadow-[var(--shadow-card)]">
+                <span className="grid h-7 w-7 place-items-center rounded-full bg-accent text-[10px] font-black tracking-wide text-accent-ink">{item.step}</span>
+                <p className="mt-2 text-[11px] font-semibold leading-snug text-ink/90">{item.text}</p>
               </div>
             ))}
           </div>

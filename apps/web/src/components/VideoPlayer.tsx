@@ -642,7 +642,7 @@ export function PremiumVideoPlayer({
           ) : null}
         </div>
         {playbackRate !== 1 ? (
-          <span className="shrink-0 rounded-full bg-accent/90 px-2 py-0.5 text-[10px] font-extrabold tabular-nums text-white">
+          <span className="shrink-0 rounded-full bg-[#7045d8] px-2.5 py-1 text-[10px] font-extrabold tabular-nums text-white">
             {playbackRate}x
           </span>
         ) : null}
@@ -665,7 +665,7 @@ export function PremiumVideoPlayer({
             className="absolute inset-0 grid place-items-center"
             aria-label={ended ? t(ui, 'player.replay') : t(ui, 'a11y.play')}
           >
-            <span className="grid h-15 w-15 place-items-center rounded-full bg-accent text-white shadow-[0_0_0_10px_rgba(255,255,255,0.1),0_18px_40px_-10px_rgba(0,0,0,0.9)] transition-transform duration-200 hover:scale-105 active:scale-95">
+            <span className="grid h-[60px] w-[60px] place-items-center rounded-full bg-[#7045d8] text-white shadow-[0_0_0_10px_rgba(255,255,255,0.12),0_18px_40px_-10px_rgba(0,0,0,0.9)] ring-2 ring-white/25 transition-transform duration-200 hover:scale-105 active:scale-95">
               {ended ? <RotateCcw className="h-6 w-6" /> : <Play className="ml-0.5 h-6 w-6 fill-current" />}
             </span>
           </button>
@@ -676,7 +676,7 @@ export function PremiumVideoPlayer({
       {(!ready || buffering) && !error ? (
         <div className="pointer-events-none absolute inset-0 z-20 grid place-items-center bg-black/45 backdrop-blur-[2px]">
           <div className="flex flex-col items-center gap-2 rounded-2xl bg-black/65 px-4 py-3 text-white/95 backdrop-blur-md">
-            <Spinner className="h-5 w-5 text-accent" />
+            <Spinner className="h-5 w-5 text-[#b79cff]" />
             {!ready ? <span className="text-[11px] font-semibold">{t(ui, 'common.loadingVideo')}</span> : null}
           </div>
         </div>
@@ -820,7 +820,7 @@ export function PremiumVideoPlayer({
                         setSpeedOpen(false)
                       }}
                       className={`block w-full rounded-lg px-2.5 py-1.5 text-left text-[12px] font-semibold transition-colors ${
-                        playbackRate === rate ? 'bg-accent text-white' : 'text-white/90 hover:bg-white/10'
+                        playbackRate === rate ? 'bg-[#7045d8] text-white' : 'text-white/90 hover:bg-white/10'
                       }`}
                     >
                       {rate}x
@@ -944,13 +944,13 @@ export function TimestampPlayerModal({
       onClick={onClose}
     >
       <div
-        className="w-full max-w-[640px] animate-fade-up rounded-[24px] border border-white/10 bg-[#0d0d12] p-3 shadow-2xl"
+        className="w-full max-w-[640px] animate-fade-up rounded-[28px] border border-white/10 bg-[#171126] p-3 shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="mb-2.5 flex items-center justify-between gap-3 px-1">
           <div className="min-w-0">
             <p className="truncate text-[13px] font-bold text-white">{title}</p>
-            <p className="text-[11px] font-semibold text-accent">▶ {formatTime(timestamp)}</p>
+            <p className="text-[11px] font-bold tabular-nums text-[#b79cff]">▶ {formatTime(timestamp)}</p>
           </div>
           <button
             type="button"

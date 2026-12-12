@@ -108,7 +108,8 @@ export function ResultScreen() {
       <SimpleResultHeader onBack={() => navigate(`/notes/${attempt.notesId}`)} />
       <Screen className="pb-10 pt-5">
         <div className="animate-fade-up text-center">
-          <div className="relative mx-auto grid h-[168px] w-[168px] place-items-center">
+          <div className="relative mx-auto grid h-[176px] w-[176px] place-items-center">
+            <span className="absolute inset-3 rounded-full bg-accent/20 blur-2xl" aria-hidden="true" />
             <svg viewBox="0 0 120 120" className="absolute inset-0 h-full w-full -rotate-90" aria-hidden="true">
               <circle cx="60" cy="60" r="52" strokeWidth="8" className="fill-none stroke-[var(--c-surface-2)]" />
               <circle
@@ -124,7 +125,7 @@ export function ResultScreen() {
               />
             </svg>
             <div>
-              <p className="text-[42px] font-black leading-none tracking-tight tabular-nums">
+              <p className="text-[46px] font-black leading-none tracking-tight tabular-nums">
                 {accuracy}
                 <span className="text-[18px] font-extrabold text-muted">%</span>
               </p>
@@ -140,7 +141,7 @@ export function ResultScreen() {
           </p>
         </div>
 
-        <div className="card mt-5 grid grid-cols-3 divide-x divide-line p-1">
+        <div className="card mt-6 grid grid-cols-3 divide-x divide-accent/15 p-1.5">
           <div className="px-2 py-3 text-center">
             <p className="flex items-center justify-center gap-1 text-[10px] font-bold uppercase tracking-wide text-muted">
               <Check className="h-3 w-3 text-good" /> {t(ui, 'result.correct')}
@@ -187,7 +188,7 @@ export function ResultScreen() {
                 <li key={position} className="card-flat overflow-hidden">
                   <div className="flex items-start gap-2.5 p-3.5">
                     <span
-                      className={`mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-lg text-[10.5px] font-extrabold ${
+                      className={`mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-full text-[10.5px] font-extrabold ${
                         isWrong ? 'bg-bad-soft text-bad' : 'bg-good-soft text-good'
                       }`}
                     >
@@ -213,9 +214,9 @@ export function ResultScreen() {
                           </p>
                         ) : null}
                       </div>
-                      <p className="mt-2 rounded-xl bg-surface2/60 p-2.5 text-[11.5px] leading-relaxed text-muted">{q.explanation}</p>
+                      <p className="mt-2.5 rounded-[16px] bg-surface2/70 p-3 text-[11.5px] leading-relaxed text-muted">{q.explanation}</p>
                       <button
-                        className="mt-2 inline-flex items-center gap-1.5 text-[11px] font-bold text-accent"
+                        className="mt-1 inline-flex min-h-11 items-center gap-1.5 rounded-full px-2 text-[11.5px] font-extrabold text-accent transition-colors hover:bg-accent-soft"
                         onClick={() => setWatchAt(q.timestamp)}
                       >
                         <Play className="h-3 w-3 fill-current" /> {t(ui, 'practice.watchPart')} · {formatTime(q.timestamp)}

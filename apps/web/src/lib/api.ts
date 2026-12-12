@@ -9,7 +9,7 @@
 import { DEMO_VIDEO, demoNotes } from '@/data/demo'
 import { generateNotes } from './gemini'
 import { kvClearAll, kvGet, kvSet, migrateLegacyMockData } from './localdb'
-import { currentApiKey, currentModel, hasApiKey } from './settings'
+import { bundledLimitReached, currentApiKey, currentModel, hasApiKey, hasUserKey, useSettings } from './settings'
 import {
   AppError,
   toAppError,
@@ -444,6 +444,7 @@ async function runLiveJob(job: StoredJob, url: string, apiKey: string, model: st
     const notesList = await allNotes()
     await saveNotes([record, ...notesList.filter((n) => n.id !== record.id)])
     await bumpUsage()
+    if (!apiKey.trim()) useSettings.getState().recordBundledUse()
 
     current = {
       ...current,
@@ -506,6 +507,11 @@ export const api = {
     if (!hasApiKey()) {
       const res = await startDemoJob(meta, input.options)
       return res
+    }
+
+    // Built-in key only: enforce the per-device daily cap, then ask for a user key.
+    if (!hasUserKey() && bundledLimitReached()) {
+      throw new AppError('RATE_LIMITED', 'BUNDLED_LIMIT')
     }
 
     const id = `job_${uid('g')}`

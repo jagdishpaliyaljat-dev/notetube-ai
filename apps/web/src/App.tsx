@@ -38,10 +38,10 @@ function OfflineBanner() {
   return (
     <div
       className="pointer-events-none fixed inset-x-0 z-[60] flex justify-center px-4"
-      style={{ bottom: withNav ? 'calc(5.25rem + env(safe-area-inset-bottom))' : 'calc(1rem + env(safe-area-inset-bottom))' }}
+      style={{ bottom: withNav ? 'calc(6.5rem + env(safe-area-inset-bottom))' : 'calc(1rem + env(safe-area-inset-bottom))' }}
       role="status"
     >
-      <span className="pointer-events-auto flex items-center gap-2 rounded-full border border-line bg-surface/95 px-3.5 py-2 text-[11.5px] font-semibold text-muted shadow-lg backdrop-blur-xl">
+      <span className="pointer-events-auto flex items-center gap-2 rounded-full border border-accent/25 bg-surface/95 px-4 py-2.5 text-[11.5px] font-semibold text-muted shadow-float backdrop-blur-xl">
         <WifiOff className="h-3.5 w-3.5 text-bad" />
         {t(ui, 'common.offline')}
       </span>
@@ -71,7 +71,7 @@ function NotFound() {
   return (
     <div className="grid min-h-[80dvh] place-items-center px-6">
       <div className="text-center">
-        <p className="text-[64px] font-black leading-none tracking-tighter text-accent">404</p>
+        <p className="text-[72px] font-black leading-none tracking-tighter text-accent">404</p>
         <p className="mt-3 text-[14px] font-semibold">{t(ui, 'common.error')}</p>
         <Link to="/" className="btn btn-primary mt-5">
           {t(ui, 'processing.backHome')}

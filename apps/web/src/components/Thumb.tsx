@@ -15,12 +15,12 @@ export function Thumb({ src, alt, duration, className = '', rounded = 'rounded-2
   const [failed, setFailed] = useState(false)
   const ok = Boolean(src) && !failed
   return (
-    <div className={`relative shrink-0 overflow-hidden bg-[linear-gradient(145deg,#1f3a38_0%,#0f766e_55%,#134e4a_100%)] ${rounded} ${className}`}>
+    <div className={`relative shrink-0 overflow-hidden bg-[linear-gradient(145deg,#2e1a5e_0%,#7045d8_55%,#4a2ca6_100%)] ring-1 ring-black/5 ${rounded} ${className}`}>
       {ok ? (
-        <img src={src ?? ''} alt={alt} loading="lazy" onError={() => setFailed(true)} className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.02]" />
+        <img src={src ?? ''} alt={alt} loading="lazy" onError={() => setFailed(true)} className="h-full w-full object-cover outline outline-1 -outline-offset-1 outline-black/10 transition-transform duration-500 ease-out group-hover:scale-[1.03]" />
       ) : (
         <div className="grid h-full w-full place-items-center">
-          <div className="absolute inset-0 opacity-30 [background-image:radial-gradient(circle_at_20%_20%,white_0,transparent_42%),radial-gradient(circle_at_80%_75%,#5eead4_0,transparent_38%)]" />
+          <div className="absolute inset-0 opacity-40 [background-image:radial-gradient(circle_at_20%_20%,white_0,transparent_42%),radial-gradient(circle_at_80%_75%,#b79cff_0,transparent_38%)]" />
           <Play className="relative h-6 w-6 text-white/85" fill="currentColor" />
         </div>
       )}

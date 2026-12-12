@@ -23,7 +23,7 @@ import { api, resetAllData } from '@/lib/api'
 import { errorText } from '@/lib/errors'
 import { validateApiKey } from '@/lib/gemini'
 import { t } from '@/lib/i18n'
-import { MODEL_OPTIONS, useSettings } from '@/lib/settings'
+import { BUNDLED_DAILY_LIMIT, bundledApiKey, bundledStatsFor, MODEL_OPTIONS, useSettings } from '@/lib/settings'
 import { applyTheme, usePrefs } from '@/store/prefs'
 import type { NotesLang, ThemePref, UiLang } from '@/lib/types'
 import { Header } from '@/components/Header'
@@ -54,6 +54,8 @@ export function ProfileScreen() {
   const clearApiKeys = useSettings((s) => s.clearApiKeys)
   const setActiveKeyIndex = useSettings((s) => s.setActiveKeyIndex)
   const setModel = useSettings((s) => s.setModel)
+  const bundledUsed = useSettings((s) => bundledStatsFor(s.bundledUsageDate, s.bundledUsageCount).used)
+  const bundledShipped = bundledApiKey().length > 0
 
   const [sheet, setSheet] = useState<SheetKind | null>(null)
   const [keyOpen, setKeyOpen] = useState(false)
@@ -178,7 +180,7 @@ export function ProfileScreen() {
         {/* Minimal header + local-first status pill */}
         <section className="animate-fade-up pt-1">
           <div className="flex items-center justify-between gap-3">
-            <h1 className="text-[28px] font-black tracking-[-0.03em]">{t(ui, 'profile.title')}</h1>
+            <h1 className="text-[32px] font-black tracking-[-0.035em]">{t(ui, 'profile.title')}</h1>
             <span className="inline-flex items-center gap-1.5 rounded-full border border-good/25 bg-good-soft/80 px-2.5 py-1 text-[10.5px] font-bold text-good">
               <ShieldCheck className="h-3.5 w-3.5" />
               {ui === 'hi' ? 'इसी फोन में सेव' : 'Local-first'}
@@ -192,7 +194,7 @@ export function ProfileScreen() {
         </section>
 
         {/* Minimal Bento stats strip */}
-        <section className="mt-4 grid grid-cols-3 divide-x divide-line/70 rounded-[22px] border border-line/80 bg-surface shadow-[var(--shadow-card)]">
+        <section className="mt-4 grid grid-cols-3 divide-x divide-accent/15 rounded-[26px] border border-accent/15 bg-surface shadow-[var(--shadow-card)]">
           {[
             { icon: BookOpen, value: stats?.notes ?? 0, label: t(ui, 'profile.statsNotes') },
             { icon: Target, value: stats?.attempts ?? 0, label: t(ui, 'profile.statsAttempts') },
@@ -202,9 +204,11 @@ export function ProfileScreen() {
               label: t(ui, 'profile.statsAccuracy')
             }
           ].map(({ icon: Icon, value, label }, i) => (
-            <div key={i} className="px-2 py-3.5 text-center">
-              <Icon className="mx-auto h-4 w-4 text-accent" />
-              <p className="mt-1.5 text-[20px] font-black tabular-nums leading-none tracking-tight">{value}</p>
+            <div key={i} className="px-2 py-4 text-center">
+              <span className="mx-auto grid h-10 w-10 place-items-center rounded-full bg-accent-soft text-accent ring-4 ring-accent-soft/45">
+                <Icon className="h-[18px] w-[18px]" />
+              </span>
+              <p className="mt-2 text-[22px] font-black tabular-nums leading-none tracking-tight">{value}</p>
               <p className="mt-1 text-[9.5px] font-bold uppercase tracking-[0.08em] text-muted">{label}</p>
             </div>
           ))}
@@ -215,9 +219,9 @@ export function ProfileScreen() {
           {ui === 'hi' ? 'AI सेटिंग्स' : 'AI settings'}
         </h2>
 
-        <section className="rounded-[24px] border border-accent/25 bg-gradient-to-br from-accent-soft/60 via-surface to-surface p-4 shadow-[var(--shadow-card)]">
+        <section className="rounded-[28px] border border-accent/30 bg-accent-soft/45 p-4 shadow-[var(--shadow-card)] sm:p-5">
           <div className="flex items-center gap-3">
-            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-accent text-accent-ink shadow-xs">
+            <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-accent text-accent-ink shadow-[0_10px_20px_-10px_var(--c-accent)] ring-4 ring-accent-soft">
               <KeyRound className="h-4 w-4" />
             </span>
             <div className="min-w-0 flex-1">
@@ -230,21 +234,36 @@ export function ProfileScreen() {
             </div>
             <span
               className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-wide ${
-                hasKey ? 'bg-good-soft text-good' : 'bg-warn-soft text-warn'
+                hasKey || bundledShipped ? 'bg-good-soft text-good' : 'bg-warn-soft text-warn'
               }`}
             >
-              {hasKey ? <Check className="h-2.5 w-2.5" /> : <Sparkles className="h-2.5 w-2.5" />}
+              {hasKey || bundledShipped ? <Check className="h-2.5 w-2.5" /> : <Sparkles className="h-2.5 w-2.5" />}
               {hasKey
                 ? apiKeys.length > 1
                   ? `${apiKeys.length} ${ui === 'hi' ? 'keys' : 'keys'}`
                   : ui === 'hi'
                     ? 'जुड़ी है'
                     : 'Connected'
-                : ui === 'hi'
-                  ? 'डेमो'
-                  : 'Demo'}
+                : bundledShipped
+                  ? ui === 'hi'
+                    ? 'बिल्ट-इन'
+                    : 'Built-in'
+                  : ui === 'hi'
+                    ? 'डेमो'
+                    : 'Demo'}
             </span>
           </div>
+
+          {bundledShipped ? (
+            <div className="mt-3 flex items-center gap-2 rounded-xl border border-good/25 bg-good-soft/60 px-3 py-2">
+              <ShieldCheck className="h-4 w-4 shrink-0 text-good" />
+              <p className="text-[11px] font-semibold leading-snug text-ink/85">
+                {ui === 'hi'
+                  ? `बिल्ट-इन key चालू है · आज ${bundledUsed}/${BUNDLED_DAILY_LIMIT} इस्तेमाल ${hasKey ? '(fallback)' : ''}`
+                  : `Built-in key active · ${bundledUsed}/${BUNDLED_DAILY_LIMIT} used today ${hasKey ? '(fallback)' : ''}`}
+              </p>
+            </div>
+          ) : null}
 
           {keyOpen ? (
             <div className="mt-3.5 animate-fade-up">
@@ -300,8 +319,8 @@ export function ProfileScreen() {
                     return (
                       <div key={`${k}-${i}`}>
                         <div
-                          className={`flex items-center gap-2 rounded-xl border px-3 py-2 ${
-                            active ? 'border-accent/40 bg-accent-soft/70' : 'border-line/80 bg-surface'
+                          className={`flex min-h-12 items-center gap-2 rounded-[18px] border-2 px-3 py-2 ${
+                            active ? 'border-accent bg-surface shadow-[var(--shadow-card)]' : 'border-line bg-surface/80'
                           }`}
                         >
                           <span className="min-w-0 flex-1 truncate font-mono text-[11.5px] text-ink/90">{maskKey(k)}</span>
@@ -406,9 +425,9 @@ export function ProfileScreen() {
         {/* Preferences */}
         <h2 className="mb-2 mt-6 px-1 text-[11px] font-extrabold uppercase tracking-[0.12em] text-muted">{t(ui, 'profile.settings')}</h2>
 
-        <div className="divide-y divide-line/60 rounded-[22px] border border-line/80 bg-surface">
-          <div className="p-3.5">
-            <p className="mb-2 text-[12.5px] font-bold">{t(ui, 'profile.uiLang')}</p>
+        <div className="divide-y divide-accent/10 rounded-[26px] border border-line bg-surface shadow-[var(--shadow-card)]">
+          <div className="p-4">
+            <p className="mb-2 text-[12.5px] font-extrabold">{t(ui, 'profile.uiLang')}</p>
             <Segmented<UiLang>
               ariaLabel={t(ui, 'profile.uiLang')}
               value={ui}
@@ -450,8 +469,8 @@ export function ProfileScreen() {
                     key={value}
                     onClick={() => changeTheme(value)}
                     aria-pressed={active}
-                    className={`flex flex-col items-center gap-1 rounded-2xl border py-2.5 text-[11px] font-bold transition-all ${
-                      active ? 'border-accent/70 bg-accent-soft text-accent' : 'border-line/80 bg-surface2/30 text-muted hover:text-ink'
+                    className={`flex min-h-[4.25rem] flex-col items-center justify-center gap-1.5 rounded-[20px] border-2 py-3 text-[11px] font-extrabold transition-[background-color,border-color,color,transform] active:scale-95 ${
+                      active ? 'border-accent bg-accent text-accent-ink shadow-[0_10px_20px_-12px_var(--c-accent)]' : 'border-line bg-surface2/40 text-muted hover:border-accent/40 hover:text-accent'
                     }`}
                   >
                     <Icon className="h-4 w-4" />
@@ -472,10 +491,10 @@ export function ProfileScreen() {
               aria-checked={timer}
               aria-label={t(ui, 'profile.timer')}
               onClick={() => setTimer(!timer)}
-              className={`relative h-7 w-12 shrink-0 rounded-full transition-colors ${timer ? 'bg-accent' : 'bg-line'}`}
+              className={`relative h-8 w-14 shrink-0 rounded-full transition-colors ${timer ? 'bg-accent' : 'bg-line'}`}
             >
               <span
-                className={`absolute top-0.5 h-6 w-6 rounded-full bg-white shadow transition-[left] duration-200 ${timer ? 'left-[22px]' : 'left-0.5'}`}
+                className={`absolute top-[3px] h-[26px] w-[26px] rounded-full bg-white shadow transition-[left] duration-200 ${timer ? 'left-[27px]' : 'left-[3px]'}`}
               />
             </button>
           </div>
@@ -483,15 +502,15 @@ export function ProfileScreen() {
 
         {/* About */}
         <h2 className="mb-2 mt-6 px-1 text-[11px] font-extrabold uppercase tracking-[0.12em] text-muted">{t(ui, 'profile.about')}</h2>
-        <div className="divide-y divide-line/60 rounded-[22px] border border-line/80 bg-surface">
+        <div className="divide-y divide-accent/10 rounded-[26px] border border-line bg-surface shadow-[var(--shadow-card)]">
           <Row icon={Info} label={t(ui, 'profile.howNotes')} onClick={() => setSheet('how')} />
           <Row icon={Shield} label={t(ui, 'profile.privacy')} onClick={() => setSheet('privacy')} />
-          <Row icon={HardDrive} label={t(ui, 'profile.mode')} value={hasKey ? t(ui, 'profile.modeLive') : t(ui, 'profile.modeMock')} />
-          <Row icon={Info} label={t(ui, 'profile.version')} value="1.3.0" />
+          <Row icon={HardDrive} label={t(ui, 'profile.mode')} value={hasKey || bundledShipped ? t(ui, 'profile.modeLive') : t(ui, 'profile.modeMock')} />
+          <Row icon={Info} label={t(ui, 'profile.version')} value="1.7.0" />
         </div>
 
         <button
-          className="mt-4 flex h-11 w-full items-center justify-center gap-2 rounded-2xl border border-bad/20 bg-bad-soft/40 text-[12px] font-bold text-bad transition-colors hover:bg-bad-soft/70"
+          className="mt-4 flex min-h-[52px] w-full items-center justify-center gap-2 rounded-full border border-bad/25 bg-bad-soft/50 text-[12.5px] font-extrabold text-bad transition-[background-color,transform] hover:bg-bad-soft active:scale-[0.98]"
           onClick={() => setSheet('clearAll')}
         >
           <Trash2 className="h-3.5 w-3.5" />
@@ -632,10 +651,10 @@ function Row({
 }) {
   return (
     <button className="flex w-full items-center gap-3 p-3.5 text-left transition-colors hover:bg-surface2/40 disabled:hover:bg-transparent" onClick={onClick} disabled={!onClick}>
-      <span className="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-surface2 text-muted">
+      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-accent-soft text-accent">
         <Icon className="h-4 w-4" />
       </span>
-      <span className="min-w-0 flex-1 text-[12.5px] font-semibold">{label}</span>
+      <span className="min-w-0 flex-1 text-[12.5px] font-bold">{label}</span>
       {value ? <span className="max-w-[45%] truncate text-[11px] font-medium text-muted">{value}</span> : null}
       {onClick ? <ChevronRight className="h-4 w-4 shrink-0 text-muted" /> : null}
     </button>

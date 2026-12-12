@@ -222,19 +222,19 @@ function NotesBody({
 
         <section className="animate-fade-up">
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="rounded-md bg-accent-soft px-2 py-1 text-[10px] font-extrabold uppercase tracking-wide text-accent">
+            <span className="rounded-full bg-accent px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-wide text-accent-ink">
               {notesLanguageLabel(notes.language, ui)}
             </span>
-            <span className="rounded-md bg-surface2 px-2 py-1 text-[10px] font-bold text-muted">
+            <span className="rounded-full bg-surface2 px-2.5 py-1 text-[10px] font-bold text-muted">
               {notes.style === 'short' ? t(ui, 'home.styleShort') : t(ui, 'home.styleDetailed')}
             </span>
             {notes.durationSec ? (
-              <span className="rounded-md bg-surface2 px-2 py-1 text-[10px] font-bold text-muted">{formatDuration(notes.durationSec, ui)}</span>
+              <span className="rounded-full bg-surface2 px-2.5 py-1 text-[10px] font-bold tabular-nums text-muted">{formatDuration(notes.durationSec, ui)}</span>
             ) : null}
             <span className="ml-auto text-[10.5px] font-medium text-muted">{t(ui, 'notes.generatedBy', { date: formatDate(createdAt, ui) })}</span>
           </div>
 
-          <h1 className="mt-2.5 text-[22px] font-black leading-[1.2] tracking-[-0.015em]">{notes.title}</h1>
+          <h1 className="mt-3 text-[24px] font-black leading-[1.18] tracking-[-0.025em]">{notes.title}</h1>
           <div className="mt-1.5 flex items-center gap-2 text-[11.5px] font-medium text-muted">
             {notes.channel ? <span className="truncate">{notes.channel}</span> : null}
             <span aria-hidden="true">·</span>
@@ -294,7 +294,7 @@ function NotesBody({
                 }}
                 className="chip h-8 shrink-0 gap-1 text-[11px]"
               >
-                <span className="grid h-4 w-4 place-items-center rounded bg-accent-soft text-[9px] font-extrabold text-accent">{i + 1}</span>
+                <span className="grid h-5 w-5 place-items-center rounded-full bg-accent text-[9px] font-extrabold text-accent-ink">{i + 1}</span>
                 <span className="max-w-[140px] truncate">{s.heading}</span>
               </button>
             ))}
@@ -305,7 +305,7 @@ function NotesBody({
           <NotesView notes={notes} query={query} onSeek={seek} />
         </div>
 
-        <div className="mt-4 flex gap-2 rounded-2xl border border-line bg-surface2/60 p-3">
+        <div className="mt-4 flex gap-2.5 rounded-[22px] border border-accent/20 bg-accent-soft/50 p-3.5">
           <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-accent" />
           <p className="text-[11px] leading-relaxed text-muted">{t(ui, 'notes.verify')}</p>
         </div>
@@ -313,14 +313,14 @@ function NotesBody({
         <div className="h-24" />
       </Screen>
 
-      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-line/70 bg-bg/90 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2.5 backdrop-blur-xl">
-        <div className="mx-auto flex w-full max-w-[648px] items-center gap-3">
-          <div className="hidden min-w-0 flex-1 sm:block">
-            <p className="text-[12px] font-bold text-ink">{t(ui, 'notes.practice')}</p>
+      <div className="fixed inset-x-0 bottom-0 z-40 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+        <div className="mx-auto flex w-full max-w-[648px] items-center gap-3 rounded-[28px] border border-line bg-surface/95 p-2 shadow-float backdrop-blur-xl">
+          <div className="hidden min-w-0 flex-1 pl-3 sm:block">
+            <p className="text-[12.5px] font-extrabold text-ink">{t(ui, 'notes.practice')}</p>
             <p className="mt-0.5 text-[10.5px] text-muted">{t(ui, 'notes.practiceSub', { n: notes.mcqs.length })}</p>
           </div>
           <button
-            className="btn btn-primary h-12 w-full gap-2 sm:w-auto sm:min-w-[220px]"
+            className="btn btn-primary h-[52px] w-full gap-2 sm:w-auto sm:min-w-[230px]"
             onClick={() => navigate(`/practice/${id}`)}
             disabled={!notes.mcqs.length}
           >

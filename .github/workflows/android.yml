@@ -33,6 +33,10 @@ jobs:
 
       - name: Build web app
         run: pnpm --filter @notetube/web build
+        env:
+          # Built-in Gemini key shipped in the APK (set as a repo secret).
+          # Empty when unset: app then runs in user-key/demo mode only.
+          VITE_BUNDLED_GEMINI_KEY: ${{ secrets.VITE_BUNDLED_GEMINI_KEY }}
 
       - uses: actions/setup-java@v5
         with:
