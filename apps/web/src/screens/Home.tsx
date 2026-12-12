@@ -63,7 +63,7 @@ export function HomeScreen() {
   const setNotesLang = usePrefs((s) => s.setNotesLang)
   const setStyle = usePrefs((s) => s.setStyle)
   const setMcqCount = usePrefs((s) => s.setMcqCount)
-  const hasKey = useSettings((s) => Boolean(s.apiKey.trim()))
+  const hasKey = useSettings((s) => s.apiKeys.length > 0)
 
   const [input, setInput] = useState('')
   const [touched, setTouched] = useState(false)

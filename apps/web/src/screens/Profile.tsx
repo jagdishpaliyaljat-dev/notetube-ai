@@ -46,10 +46,13 @@ export function ProfileScreen() {
   const setTheme = usePrefs((s) => s.setTheme)
   const setTimer = usePrefs((s) => s.setTimer)
 
-  const apiKey = useSettings((s) => s.apiKey)
+  const apiKeys = useSettings((s) => s.apiKeys)
+  const activeKeyIndex = useSettings((s) => s.activeKeyIndex)
   const model = useSettings((s) => s.model)
-  const setApiKey = useSettings((s) => s.setApiKey)
-  const clearApiKey = useSettings((s) => s.clearApiKey)
+  const addApiKey = useSettings((s) => s.addApiKey)
+  const removeApiKey = useSettings((s) => s.removeApiKey)
+  const clearApiKeys = useSettings((s) => s.clearApiKeys)
+  const setActiveKeyIndex = useSettings((s) => s.setActiveKeyIndex)
   const setModel = useSettings((s) => s.setModel)
 
   const [sheet, setSheet] = useState<SheetKind | null>(null)
@@ -57,13 +60,15 @@ export function ProfileScreen() {
   const [keyDraft, setKeyDraft] = useState('')
   const [showKey, setShowKey] = useState(false)
   const [testing, setTesting] = useState(false)
+  const [testingIndex, setTestingIndex] = useState<number | null>(null)
   const [test, setTest] = useState<{ ok: boolean; text: string } | null>(null)
+  const [rowTests, setRowTests] = useState<Record<number, { ok: boolean; text: string }>>({})
   const [clearing, setClearing] = useState(false)
 
   const statsQuery = useQuery({ queryKey: ['stats'], queryFn: () => api.getStats(), staleTime: 30_000 })
   const stats = statsQuery.data
-  const hasKey = apiKey.trim().length > 0
-  const masked = apiKey.length > 10 ? `${apiKey.slice(0, 4)}••••••${apiKey.slice(-4)}` : '••••••••'
+  const hasKey = apiKeys.length > 0
+  const maskKey = (k: string) => (k.length > 10 ? `${k.slice(0, 4)}••••••${k.slice(-4)}` : '••••••••')
 
   const changeTheme = (next: ThemePref) => {
     setTheme(next)
@@ -71,7 +76,7 @@ export function ProfileScreen() {
   }
 
   const openEditor = () => {
-    setKeyDraft(apiKey)
+    setKeyDraft('')
     setTest(null)
     setKeyOpen(true)
   }
@@ -82,27 +87,40 @@ export function ProfileScreen() {
       setTest({ ok: false, text: ui === 'hi' ? 'Key बहुत छोटी लग रही है।' : 'That key looks too short.' })
       return
     }
-    setApiKey(value)
+    const added = addApiKey(value)
     setKeyDraft('')
     setKeyOpen(false)
     setTest(null)
-    toast(ui === 'hi' ? 'API key इस डिवाइस में सेव हो गई' : 'API key saved on this device', 'success')
+    toast(
+      added
+        ? ui === 'hi'
+          ? 'API key इस डिवाइस में सेव हो गई'
+          : 'API key saved on this device'
+        : ui === 'hi'
+          ? 'यह key पहले से सेव है'
+          : 'This key is already saved',
+      'success'
+    )
+  }
+
+  const runValidate = async (value: string) => {
+    const result = await validateApiKey(value)
+    return {
+      ok: true,
+      text:
+        ui === 'hi'
+          ? `Key काम कर रही है · ${result.models.length} Gemini models उपलब्ध`
+          : `Key works · ${result.models.length} Gemini models available`
+    }
   }
 
   const testKey = async () => {
-    const value = (keyDraft || apiKey).trim()
+    const value = keyDraft.trim()
     if (!value) return
     setTesting(true)
     setTest(null)
     try {
-      const result = await validateApiKey(value)
-      setTest({
-        ok: true,
-        text:
-          ui === 'hi'
-            ? `Key काम कर रही है · ${result.models.length} Gemini models उपलब्ध`
-            : `Key works · ${result.models.length} Gemini models available`
-      })
+      setTest(await runValidate(value))
     } catch (err) {
       setTest({ ok: false, text: errorText(ui, err) })
     } finally {
@@ -110,20 +128,41 @@ export function ProfileScreen() {
     }
   }
 
-  const removeKey = () => {
-    clearApiKey()
+  const testSavedKey = async (index: number) => {
+    const value = apiKeys[index]?.trim()
+    if (!value) return
+    setTestingIndex(index)
+    try {
+      const result = await runValidate(value)
+      setRowTests((prev) => ({ ...prev, [index]: result }))
+    } catch (err) {
+      setRowTests((prev) => ({ ...prev, [index]: { ok: false, text: errorText(ui, err) } }))
+    } finally {
+      setTestingIndex(null)
+    }
+  }
+
+  const removeKeyAt = (index: number) => {
+    removeApiKey(index)
+    setRowTests({})
+    toast(ui === 'hi' ? 'API key हटा दी गई' : 'API key removed', 'info')
+  }
+
+  const removeAllKeys = () => {
+    clearApiKeys()
     setKeyDraft('')
     setTest(null)
+    setRowTests({})
     setKeyOpen(false)
     setSheet(null)
-    toast(ui === 'hi' ? 'API key हटा दी गई' : 'API key removed', 'info')
+    toast(ui === 'hi' ? 'सारी API keys हटा दी गईं' : 'All API keys removed', 'info')
   }
 
   const clearEverything = async () => {
     setClearing(true)
     try {
       await resetAllData()
-      clearApiKey()
+      clearApiKeys()
       usePrefs.persist.clearStorage()
       window.location.reload()
     } catch (err) {
@@ -182,11 +221,11 @@ export function ProfileScreen() {
               <KeyRound className="h-4 w-4" />
             </span>
             <div className="min-w-0 flex-1">
-              <p className="text-[13.5px] font-extrabold">{ui === 'hi' ? 'आपकी Gemini API key' : 'Your Gemini API key'}</p>
+              <p className="text-[13.5px] font-extrabold">{ui === 'hi' ? 'आपकी Gemini API keys' : 'Your Gemini API keys'}</p>
               <p className="mt-0.5 text-[11px] leading-snug text-muted">
                 {ui === 'hi'
-                  ? 'नोट्स आपकी खुद की key से सीधे Google पर बनते हैं।'
-                  : 'Generated directly with Google using your own key.'}
+                  ? 'एक से ज़्यादा keys जोड़ें। एक की limit पूरी होते ही दूसरी अपने आप लग जाएगी।'
+                  : 'Add multiple keys. When one hits its limit, the next is used automatically.'}
               </p>
             </div>
             <span
@@ -195,7 +234,15 @@ export function ProfileScreen() {
               }`}
             >
               {hasKey ? <Check className="h-2.5 w-2.5" /> : <Sparkles className="h-2.5 w-2.5" />}
-              {hasKey ? (ui === 'hi' ? 'जुड़ी है' : 'Connected') : ui === 'hi' ? 'डेमो' : 'Demo'}
+              {hasKey
+                ? apiKeys.length > 1
+                  ? `${apiKeys.length} ${ui === 'hi' ? 'keys' : 'keys'}`
+                  : ui === 'hi'
+                    ? 'जुड़ी है'
+                    : 'Connected'
+                : ui === 'hi'
+                  ? 'डेमो'
+                  : 'Demo'}
             </span>
           </div>
 
@@ -225,7 +272,7 @@ export function ProfileScreen() {
               </div>
               <div className="mt-2.5 flex gap-2">
                 <button className="btn btn-primary h-9 flex-1 rounded-xl text-[12px]" onClick={saveKey}>
-                  {t(ui, 'common.save')}
+                  {ui === 'hi' ? 'Key जोड़ें' : 'Add key'}
                 </button>
                 <button className="btn btn-soft h-9 flex-1 gap-1.5 rounded-xl text-[12px]" onClick={() => void testKey()} disabled={testing}>
                   {testing ? <Spinner className="h-3.5 w-3.5" /> : <ShieldCheck className="h-3.5 w-3.5" />}
@@ -244,24 +291,81 @@ export function ProfileScreen() {
               </div>
             </div>
           ) : (
-            <div className="mt-3.5 flex flex-wrap items-center gap-2">
-              <span className="rounded-xl border border-line/80 bg-surface px-3 py-1.5 font-mono text-[11.5px] text-muted">
-                {hasKey ? masked : ui === 'hi' ? 'अभी कोई key नहीं' : 'No key added yet'}
-              </span>
-              <button className="btn btn-primary h-8 rounded-xl px-3.5 text-[11.5px]" onClick={openEditor}>
-                {hasKey ? (ui === 'hi' ? 'बदलें' : 'Change') : ui === 'hi' ? 'Key जोड़ें' : 'Add key'}
-              </button>
+            <div className="mt-3.5">
               {hasKey ? (
-                <>
-                  <button className="btn btn-soft h-8 rounded-xl px-3 text-[11.5px]" onClick={() => void testKey()} disabled={testing}>
-                    {testing ? <Spinner className="h-3 w-3" /> : null}
-                    {ui === 'hi' ? 'जाँचें' : 'Test'}
-                  </button>
+                <div className="space-y-2">
+                  {apiKeys.map((k, i) => {
+                    const active = i === activeKeyIndex
+                    const rt = rowTests[i]
+                    return (
+                      <div key={`${k}-${i}`}>
+                        <div
+                          className={`flex items-center gap-2 rounded-xl border px-3 py-2 ${
+                            active ? 'border-accent/40 bg-accent-soft/70' : 'border-line/80 bg-surface'
+                          }`}
+                        >
+                          <span className="min-w-0 flex-1 truncate font-mono text-[11.5px] text-ink/90">{maskKey(k)}</span>
+                          {active ? (
+                            <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-accent px-2 py-0.5 text-[9px] font-extrabold uppercase tracking-wide text-accent-ink">
+                              <Check className="h-2.5 w-2.5" />
+                              {ui === 'hi' ? 'चालू' : 'Active'}
+                            </span>
+                          ) : (
+                            <button
+                              type="button"
+                              className="shrink-0 rounded-full border border-line bg-surface px-2.5 py-1 text-[10px] font-bold text-muted transition-colors hover:border-accent/40 hover:text-accent"
+                              onClick={() => setActiveKeyIndex(i)}
+                            >
+                              {ui === 'hi' ? 'उपयोग करें' : 'Use'}
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            className="grid h-7 w-7 shrink-0 place-items-center rounded-lg text-muted transition-colors hover:bg-surface2 hover:text-ink"
+                            onClick={() => void testSavedKey(i)}
+                            disabled={testingIndex === i}
+                            aria-label={ui === 'hi' ? 'Key जाँचें' : 'Test key'}
+                          >
+                            {testingIndex === i ? <Spinner className="h-3.5 w-3.5" /> : <ShieldCheck className="h-3.5 w-3.5" />}
+                          </button>
+                          <button
+                            type="button"
+                            className="grid h-7 w-7 shrink-0 place-items-center rounded-lg text-muted transition-colors hover:bg-bad-soft hover:text-bad"
+                            onClick={() => removeKeyAt(i)}
+                            aria-label={ui === 'hi' ? 'Key हटाएँ' : 'Remove key'}
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                        {rt ? (
+                          <p className={`mt-1 px-1 text-[10.5px] font-semibold leading-snug ${rt.ok ? 'text-good' : 'text-bad'}`} role="status">
+                            {rt.text}
+                          </p>
+                        ) : null}
+                      </div>
+                    )
+                  })}
+                  <p className="px-1 pt-0.5 text-[10.5px] leading-relaxed text-muted">
+                    {ui === 'hi'
+                      ? 'पहली key की limit पूरी होने पर नोट्स बनाते समय दूसरी key अपने आप लग जाएगी, फिर तीसरी।'
+                      : 'When the first key hits its limit, the next key is used automatically during generation, then the next.'}
+                  </p>
+                </div>
+              ) : (
+                <span className="inline-block rounded-xl border border-line/80 bg-surface px-3 py-1.5 font-mono text-[11.5px] text-muted">
+                  {ui === 'hi' ? 'अभी कोई key नहीं' : 'No key added yet'}
+                </span>
+              )}
+              <div className="mt-3 flex flex-wrap items-center gap-2">
+                <button className="btn btn-primary h-8 rounded-xl px-3.5 text-[11.5px]" onClick={openEditor}>
+                  {ui === 'hi' ? 'Key जोड़ें' : 'Add key'}
+                </button>
+                {hasKey ? (
                   <button className="ml-auto text-[11px] font-bold text-bad hover:underline" onClick={() => setSheet('clearKey')}>
-                    {ui === 'hi' ? 'हटाएँ' : 'Remove'}
+                    {ui === 'hi' ? 'सारी हटाएँ' : 'Remove all'}
                   </button>
-                </>
-              ) : null}
+                ) : null}
+              </div>
             </div>
           )}
 
@@ -424,7 +528,7 @@ export function ProfileScreen() {
               <button className="btn btn-soft flex-1" onClick={() => setSheet(null)}>
                 {t(ui, 'common.cancel')}
               </button>
-              <button className="btn btn-primary flex-1 bg-bad shadow-none" onClick={removeKey}>
+              <button className="btn btn-primary flex-1 bg-bad shadow-none" onClick={removeAllKeys}>
                 {ui === 'hi' ? 'हटाएँ' : 'Remove'}
               </button>
             </>
@@ -448,8 +552,8 @@ export function ProfileScreen() {
         {sheet === 'clearKey' ? (
           <p className="text-[13px] leading-relaxed">
             {ui === 'hi'
-              ? 'key इस फोन से हट जाएगी। नोट्स और MCQs सुरक्षित रहेंगे, लेकिन नए नोट्स बनाने के लिए दोबारा key जोड़नी होगी।'
-              : 'The key will be removed from this phone. Your notes and MCQs stay, but you will need a key to generate new notes.'}
+              ? 'सारी keys इस फोन से हट जाएँगी। नोट्स और MCQs सुरक्षित रहेंगे, लेकिन नए नोट्स बनाने के लिए दोबारा key जोड़नी होगी।'
+              : 'All keys will be removed from this phone. Your notes and MCQs stay, but you will need a key to generate new notes.'}
           </p>
         ) : sheet === 'clearAll' ? (
           <div className="space-y-2 text-[13px] leading-relaxed">

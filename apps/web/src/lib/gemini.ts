@@ -9,6 +9,7 @@
 import { AppError, type McqCountPref, type NotesData, type NotesLang, type NotesStyle } from '@/lib/types'
 import { buildNotesPrompt, NOTES_RESPONSE_SCHEMA, NOTES_SYSTEM } from './ai/prompts'
 import { normalizeGeneratedNotes } from './ai/schema'
+import { currentApiKeys, useSettings } from './settings'
 
 const API_BASE = 'https://generativelanguage.googleapis.com/v1beta'
 
@@ -60,6 +61,46 @@ async function request(path: string, init: RequestInit, apiKey: string): Promise
   headers.set('Authorization', `Bearer ${apiKey}`)
   res = await fetch(`${API_BASE}${path}`, { ...init, headers })
   return res
+}
+
+/** True when the failure is tied to this key (quota/limit exhausted or key rejected). */
+function isKeyRotationError(status: number, message: string): boolean {
+  if (status === 429) return true
+  if (/RESOURCE_EXHAUSTED|quota|rate.?limit|too many requests/i.test(message)) return true
+  if (status === 401 || status === 403) return true
+  if (status === 400 && /api key not valid|api_key_invalid|api key expired/i.test(message)) return true
+  return false
+}
+
+/**
+ * Tries each saved key in rotation order (active first). When a key's limit
+ * is exhausted or it is rejected, the next saved key is used automatically;
+ * the key that succeeds becomes the new active key.
+ */
+async function requestRotated(path: string, init: RequestInit, preferredKey: string): Promise<Response> {
+  const keys = currentApiKeys(preferredKey)
+  let lastRes: Response | null = null
+  let lastErr: unknown = null
+
+  for (const key of keys) {
+    let res: Response
+    try {
+      res = await request(path, init, key)
+    } catch (err) {
+      if (init.signal?.aborted) throw err
+      lastErr = err
+      continue
+    }
+    if (res.ok) {
+      useSettings.getState().setActiveKeyValue(key)
+      return res
+    }
+    lastRes = res
+    if (!isKeyRotationError(res.status, await readError(res))) return res
+  }
+
+  if (lastRes) return lastRes
+  throw lastErr instanceof Error ? lastErr : new Error('Network request failed')
 }
 
 async function errorMessage(res: Response): Promise<string> {
@@ -214,7 +255,7 @@ export async function generateNotes(input: GenerateNotesInput): Promise<NotesDat
   let res: Response | null = null
   try {
     for (const candidate of attempts) {
-      res = await request(
+      res = await requestRotated(
         `/models/${encodeURIComponent(candidate)}:generateContent`,
         {
           method: 'POST',
