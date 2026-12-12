@@ -1,6 +1,6 @@
 @page {
   size: A4;
-  margin: 16mm 11mm 16mm;
+  margin: 15mm 12mm 15mm;
   @top-left {
     content: "DISHA AI";
     font-family: "Kalam", "Inter Variable", "Noto Sans Devanagari Variable", sans-serif;
@@ -18,22 +18,8 @@
     border-bottom: 1px solid #9aa8c2;
     padding-bottom: 2px;
   }
-  @bottom-left {
-    content: "disha.ai  ·  YouTube Notes";
-    font-family: "Kalam", "Inter Variable", "Noto Sans Devanagari Variable", sans-serif;
-    font-size: 8.5pt;
-    color: #7c8595;
-  }
-  @bottom-right {
-    content: counter(page);
-    font-family: "Kalam", "Inter Variable", "Noto Sans Devanagari Variable", sans-serif;
-    font-size: 9pt;
-    font-weight: 700;
-    color: #cf2f2f;
-    border: 1.5px solid #cf2f2f;
-    border-radius: 999px;
-    padding: 1px 6px;
-  }
+  /* No @bottom margin boxes: Android WebView print clips them at the page
+     edge. The repeating footer is a fixed in-flow element instead. */
 }
 
 /* AkashNiti-style A4 study handout: Kalam handwritten typography, double-underlined
@@ -529,6 +515,10 @@
     background: #ffffff !important;
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
+    width: 186mm !important;
+    min-height: auto !important;
+    margin: 0 !important;
+    padding: 0 !important;
   }
   body {
     font-size: 10.5pt;
@@ -537,13 +527,33 @@
   .print-toolbar,
   .toaster,
   nav,
-  .print-page-header,
+  .print-page-header {
+    display: none !important;
+  }
+
+  /* Repeating footer on every printed page (fixed elements repeat in print). */
   .print-page-footer {
+    display: flex !important;
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    justify-content: center;
+    padding: 6px 0 0;
+    border-top: 1px solid #e2e8f0;
+    font-size: 8.5pt;
+    color: #7c8595;
+    background: #ffffff;
+  }
+  .print-page-circle {
     display: none !important;
   }
 
   .print-root {
     background: #ffffff !important;
+    width: 186mm !important;
+    margin: 0 !important;
+    padding: 0 !important;
   }
 
   .print-doc {
@@ -564,7 +574,6 @@
   }
 
   .print-cover {
-    break-after: page;
     padding: 0 !important;
   }
 
@@ -572,10 +581,6 @@
   .print-mcqs {
     padding: 0 !important;
     border: 0 !important;
-  }
-
-  .print-mcqs {
-    break-before: page;
   }
 
   .print-section,
@@ -594,8 +599,7 @@
   body.nt-printing .print-toolbar,
   body.nt-printing nav,
   body.nt-printing .toaster,
-  body.nt-printing .print-page-header,
-  body.nt-printing .print-page-footer {
+  body.nt-printing .print-page-header {
     display: none !important;
   }
   body.nt-printing {
