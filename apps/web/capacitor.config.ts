@@ -10,7 +10,7 @@ const config: CapacitorConfig = {
   webDir: 'dist',
   android: {
     allowMixedContent: false,
-    backgroundColor: '#08080c'
+    backgroundColor: '#0f0e12'
   }
 }
 

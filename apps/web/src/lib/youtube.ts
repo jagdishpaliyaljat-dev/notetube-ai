@@ -88,6 +88,9 @@ export function embedUrl(videoId: string, opts: { start?: number; autoplay?: boo
     rel: '0',
     playsinline: '1',
     modestbranding: '1',
+    controls: '0',
+    showinfo: '0',
+    iv_load_policy: '3',
     origin: typeof window !== 'undefined' ? window.location.origin : ''
   })
   if (opts.start) params.set('start', String(Math.max(0, Math.floor(opts.start))))

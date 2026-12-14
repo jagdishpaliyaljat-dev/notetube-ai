@@ -119,7 +119,7 @@ export function ProcessingScreen() {
 
   return (
     <>
-      <header className="safe-top sticky top-0 z-40 border-b border-line/60 bg-bg/85 backdrop-blur-xl">
+      <header className="safe-top sticky top-0 z-40 border-b border-line bg-bg/80 backdrop-blur-xl">
         <div className="mx-auto flex h-14 w-full max-w-[680px] items-center justify-between px-4">
           <div className="flex items-center gap-2">
             <button className="icon-btn -ml-1 border-transparent bg-transparent" onClick={() => navigate('/')} aria-label={t(ui, 'common.back')}>
@@ -163,7 +163,7 @@ export function ProcessingScreen() {
 
             {failed ? (
               <div className="card mt-5 p-5 text-center">
-                <div className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-bad-soft text-bad ring-8 ring-bad-soft/50">
+                <div className="mx-auto grid h-14 w-14 place-items-center rounded-2xl border border-line bg-bad-soft text-bad">
                   <AlertTriangle className="h-6 w-6" />
                 </div>
                 <h1 className="mt-3 text-lg font-extrabold">{t(ui, 'processing.failed')}</h1>
@@ -184,7 +184,7 @@ export function ProcessingScreen() {
               </div>
             ) : cancelled ? (
               <div className="card mt-5 p-5 text-center">
-                <div className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-surface2 text-muted ring-8 ring-surface2/50">
+                <div className="mx-auto grid h-14 w-14 place-items-center rounded-2xl border border-line bg-surface2 text-muted">
                   <X className="h-6 w-6" />
                 </div>
                 <h1 className="mt-3 text-lg font-extrabold">{t(ui, 'processing.cancelled')}</h1>
@@ -203,7 +203,6 @@ export function ProcessingScreen() {
             ) : (
               <>
                 <div className="card relative mt-5 overflow-hidden p-5">
-                  <div className="pointer-events-none absolute -right-16 -top-16 h-44 w-44 rounded-full bg-accent/20 blur-2xl" />
                   <div className="flex items-center gap-5">
                     <ProgressRing value={progress} done={done} />
                     <div className="min-w-0 flex-1">
@@ -232,7 +231,7 @@ export function ProcessingScreen() {
                     </div>
                   </div>
 
-                  <div className="mt-4 h-2.5 overflow-hidden rounded-full bg-surface2">
+                  <div className="mt-4 h-2 overflow-hidden rounded-full bg-surface2">
                     <div className="h-full rounded-full bg-accent transition-[width] duration-700 ease-out" style={{ width: `${progress}%` }} />
                   </div>
 

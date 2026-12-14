@@ -193,7 +193,7 @@ export function PracticeScreen() {
 
   return (
     <>
-      <header className="safe-top sticky top-0 z-40 border-b border-line/60 bg-bg/90 backdrop-blur-xl">
+      <header className="safe-top sticky top-0 z-40 border-b border-line bg-bg/80 backdrop-blur-xl">
         <div className="mx-auto flex h-14 w-full max-w-[680px] items-center gap-2 px-4">
           <button
             className="icon-btn -ml-1 shrink-0 border-transparent bg-transparent"
@@ -204,7 +204,6 @@ export function PracticeScreen() {
           </button>
           <div className="min-w-0 flex-1">
             <p className="text-[13.5px] font-bold leading-tight">{t(ui, 'practice.title')}</p>
-            <p className="truncate text-[10.5px] font-medium text-muted">{notes.title}</p>
           </div>
           {timerPref && !revealed ? (
             <span
@@ -222,7 +221,7 @@ export function PracticeScreen() {
             </span>
           )}
         </div>
-        <div className="mx-auto h-1.5 w-full max-w-[680px] overflow-hidden rounded-full bg-surface2">
+        <div className="mx-auto h-1 w-full max-w-[680px] overflow-hidden rounded-full bg-surface2">
           <div className="h-full rounded-full bg-accent transition-[width] duration-300" style={{ width: `${progress}%` }} />
         </div>
       </header>
@@ -272,7 +271,7 @@ export function PracticeScreen() {
                 key={i}
                 onClick={() => choose(i)}
                 disabled={revealed}
-                className={`flex min-h-[3.75rem] w-full items-center gap-3.5 rounded-[22px] border-2 p-4 text-left transition-[background-color,border-color,transform,opacity] active:scale-[0.99] ${style}`}
+                className={`flex min-h-[3.75rem] w-full items-center gap-3.5 rounded-[18px] border-2 p-4 text-left transition-[background-color,border-color,transform,opacity] active:scale-[0.99] ${style}`}
                 aria-pressed={isSelected}
               >
                 <span
@@ -301,7 +300,7 @@ export function PracticeScreen() {
         {revealed ? (
           <div className="animate-fade-up mt-4">
             <div
-              className={`rounded-[24px] border-2 p-4 sm:p-5 ${
+              className={`rounded-[20px] border-2 p-4 sm:p-5 ${
                 timedOut ? 'border-warn/25 bg-warn-soft/70' : correct ? 'border-good/25 bg-good-soft/60' : 'border-bad/25 bg-bad-soft/60'
               }`}
             >
@@ -406,7 +405,7 @@ export function PracticeScreen() {
 function SimplePracticeHeader({ onBack }: { onBack: () => void }) {
   const ui = usePrefs((s) => s.uiLang)
   return (
-    <header className="safe-top border-b border-line/60 bg-bg/85 backdrop-blur-xl">
+    <header className="safe-top border-b border-line bg-bg/80 backdrop-blur-xl">
       <div className="mx-auto flex h-14 w-full max-w-[680px] items-center gap-2 px-4">
         <button className="icon-btn -ml-1 border-transparent bg-transparent" onClick={onBack} aria-label={t(ui, 'common.back')}>
           <ArrowLeft className="h-5 w-5" />

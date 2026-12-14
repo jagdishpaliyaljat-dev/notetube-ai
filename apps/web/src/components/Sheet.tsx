@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useId, useRef, type ReactNode } from 'react'
 import { X } from 'lucide-react'
 
 interface SheetProps {
@@ -10,21 +10,48 @@ interface SheetProps {
   closeLabel?: string
 }
 
+const FOCUSABLE =
+  'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])'
+
 export function Sheet({ open, onClose, title, children, footer, closeLabel = 'Close' }: SheetProps) {
   const titleId = useId()
   const ref = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     if (!open) return
-    const prev = document.body.style.overflow
+    const prevOverflow = document.body.style.overflow
+    const prevFocus = document.activeElement as HTMLElement | null
     document.body.style.overflow = 'hidden'
+
+    // Move focus into the sheet, trap Tab inside it, restore on close.
+    const panel = ref.current
+    panel?.querySelector<HTMLElement>(FOCUSABLE)?.focus()
+
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose()
+      if (e.key === 'Escape') {
+        onClose()
+        return
+      }
+      if (e.key !== 'Tab' || !ref.current) return
+      const items = Array.from(ref.current.querySelectorAll<HTMLElement>(FOCUSABLE)).filter(
+        (el) => !el.hasAttribute('disabled') && el.offsetParent !== null
+      )
+      if (!items.length) return
+      const first = items[0]
+      const last = items[items.length - 1]
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault()
+        last.focus()
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault()
+        first.focus()
+      }
     }
     window.addEventListener('keydown', onKey)
     return () => {
-      document.body.style.overflow = prev
+      document.body.style.overflow = prevOverflow
       window.removeEventListener('keydown', onKey)
+      if (prevFocus && typeof prevFocus.focus === 'function') prevFocus.focus()
     }
   }, [open, onClose])
 
@@ -32,12 +59,12 @@ export function Sheet({ open, onClose, title, children, footer, closeLabel = 'Cl
 
   return (
     <div className="fixed inset-0 z-[90] flex items-end justify-center sm:items-center" role="dialog" aria-modal="true" aria-labelledby={titleId}>
-      <button className="absolute inset-0 bg-black/55 backdrop-blur-[2px]" aria-label={closeLabel} onClick={onClose} tabIndex={-1} />
+      <button className="animate-fade-in absolute inset-0 bg-black/50 backdrop-blur-[2px]" aria-label={closeLabel} onClick={onClose} tabIndex={-1} />
       <div
         ref={ref}
-        className="animate-sheet relative w-full max-w-[520px] rounded-t-[2rem] border border-line bg-surface p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-float sm:rounded-[2rem] sm:pb-5"
+        className="animate-sheet relative w-full max-w-[520px] rounded-t-[20px] border border-line bg-surface p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-float sm:rounded-[20px] sm:pb-5"
       >
-        <div className="mx-auto mb-4 h-1.5 w-12 rounded-full bg-accent/30 sm:hidden" />
+        <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-line sm:hidden" />
         <div className="mb-3 flex items-start justify-between gap-4">
           <h2 id={titleId} className="text-lg font-bold leading-snug">
             {title}

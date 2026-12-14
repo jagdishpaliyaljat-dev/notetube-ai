@@ -12,22 +12,31 @@ const items: { to: string; key: TKey; icon: typeof House; end?: boolean }[] = [
 export function BottomNav() {
   const ui = usePrefs((s) => s.uiLang)
   return (
-    <nav className="fixed inset-x-0 bottom-0 z-50 px-3" style={{ paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom))' }} aria-label="Main navigation">
-      <div className="mx-auto flex w-full max-w-[440px] items-center gap-1 rounded-full border border-line bg-surface/92 p-1.5 shadow-float backdrop-blur-xl">
+    <nav
+      className="safe-bottom fixed inset-x-0 bottom-0 z-50 border-t border-line bg-surface/85 backdrop-blur-xl"
+      aria-label="Main navigation"
+    >
+      <div className="mx-auto grid w-full max-w-[680px] grid-cols-3 px-2">
         {items.map(({ to, key, icon: Icon, end }) => (
           <NavLink
             key={to}
             to={to}
             end={end}
             className={({ isActive }) =>
-              `flex min-h-[3.25rem] flex-1 flex-col items-center justify-center gap-0.5 rounded-full px-2 text-[10.5px] font-bold tracking-[0.01em] transition-[background-color,color,transform] duration-200 active:scale-95 ${
-                isActive ? 'bg-accent text-accent-ink shadow-[0_10px_20px_-10px_var(--c-accent)]' : 'text-muted hover:bg-accent-soft hover:text-accent'
+              `relative flex min-h-[58px] flex-col items-center justify-center gap-1 px-2 text-[11px] font-bold tracking-[0.01em] transition-[color,transform] duration-150 ease-out active:scale-95 ${
+                isActive ? 'text-accent' : 'text-muted hover:text-ink'
               }`
             }
           >
             {({ isActive }) => (
               <>
-                <Icon className="h-[20px] w-[20px]" strokeWidth={isActive ? 2.3 : 1.9} />
+                <span
+                  aria-hidden="true"
+                  className={`absolute top-0 h-[3px] w-8 rounded-full bg-accent transition-[opacity,transform] duration-200 ease-out ${
+                    isActive ? 'translate-y-0 opacity-100' : '-translate-y-1 opacity-0'
+                  }`}
+                />
+                <Icon className="h-[22px] w-[22px]" strokeWidth={isActive ? 2.3 : 1.9} />
                 <span className="leading-none">{t(ui, key)}</span>
               </>
             )}

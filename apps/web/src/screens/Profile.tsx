@@ -194,7 +194,7 @@ export function ProfileScreen() {
         </section>
 
         {/* Minimal Bento stats strip */}
-        <section className="mt-4 grid grid-cols-3 divide-x divide-accent/15 rounded-[26px] border border-accent/15 bg-surface shadow-[var(--shadow-card)]">
+        <section className="mt-4 grid grid-cols-3 divide-x divide-line rounded-[20px] border border-line bg-surface shadow-[var(--shadow-card)]">
           {[
             { icon: BookOpen, value: stats?.notes ?? 0, label: t(ui, 'profile.statsNotes') },
             { icon: Target, value: stats?.attempts ?? 0, label: t(ui, 'profile.statsAttempts') },
@@ -205,7 +205,7 @@ export function ProfileScreen() {
             }
           ].map(({ icon: Icon, value, label }, i) => (
             <div key={i} className="px-2 py-4 text-center">
-              <span className="mx-auto grid h-10 w-10 place-items-center rounded-full bg-accent-soft text-accent ring-4 ring-accent-soft/45">
+              <span className="mx-auto grid h-10 w-10 place-items-center rounded-xl border border-line bg-accent-soft text-accent">
                 <Icon className="h-[18px] w-[18px]" />
               </span>
               <p className="mt-2 text-[22px] font-black tabular-nums leading-none tracking-tight">{value}</p>
@@ -219,9 +219,9 @@ export function ProfileScreen() {
           {ui === 'hi' ? 'AI सेटिंग्स' : 'AI settings'}
         </h2>
 
-        <section className="rounded-[28px] border border-accent/30 bg-accent-soft/45 p-4 shadow-[var(--shadow-card)] sm:p-5">
+        <section className="rounded-[20px] border border-line bg-surface2/60 p-4 sm:p-5">
           <div className="flex items-center gap-3">
-            <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-accent text-accent-ink shadow-[0_10px_20px_-10px_var(--c-accent)] ring-4 ring-accent-soft">
+            <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-accent text-accent-ink shadow-[0_10px_20px_-10px_var(--c-accent)] ">
               <KeyRound className="h-4 w-4" />
             </span>
             <div className="min-w-0 flex-1">
@@ -394,7 +394,7 @@ export function ProfileScreen() {
             </p>
           ) : null}
 
-          <div className="mt-3.5 border-t border-line/60 pt-3">
+          <div className="mt-3.5 border-t border-line pt-3">
             <label className="mb-1.5 block text-[10.5px] font-bold uppercase tracking-[0.08em] text-muted" htmlFor="gemini-model">
               {ui === 'hi' ? 'AI मॉडल' : 'AI model'}
             </label>
@@ -425,7 +425,7 @@ export function ProfileScreen() {
         {/* Preferences */}
         <h2 className="mb-2 mt-6 px-1 text-[11px] font-extrabold uppercase tracking-[0.12em] text-muted">{t(ui, 'profile.settings')}</h2>
 
-        <div className="divide-y divide-accent/10 rounded-[26px] border border-line bg-surface shadow-[var(--shadow-card)]">
+        <div className="divide-y divide-line rounded-[20px] border border-line bg-surface shadow-[var(--shadow-card)]">
           <div className="p-4">
             <p className="mb-2 text-[12.5px] font-extrabold">{t(ui, 'profile.uiLang')}</p>
             <Segmented<UiLang>
@@ -469,7 +469,7 @@ export function ProfileScreen() {
                     key={value}
                     onClick={() => changeTheme(value)}
                     aria-pressed={active}
-                    className={`flex min-h-[4.25rem] flex-col items-center justify-center gap-1.5 rounded-[20px] border-2 py-3 text-[11px] font-extrabold transition-[background-color,border-color,color,transform] active:scale-95 ${
+                    className={`flex min-h-[4.25rem] flex-col items-center justify-center gap-1.5 rounded-[16px] border-2 py-3 text-[11px] font-extrabold transition-[background-color,border-color,color,transform] active:scale-95 ${
                       active ? 'border-accent bg-accent text-accent-ink shadow-[0_10px_20px_-12px_var(--c-accent)]' : 'border-line bg-surface2/40 text-muted hover:border-accent/40 hover:text-accent'
                     }`}
                   >
@@ -502,11 +502,11 @@ export function ProfileScreen() {
 
         {/* About */}
         <h2 className="mb-2 mt-6 px-1 text-[11px] font-extrabold uppercase tracking-[0.12em] text-muted">{t(ui, 'profile.about')}</h2>
-        <div className="divide-y divide-accent/10 rounded-[26px] border border-line bg-surface shadow-[var(--shadow-card)]">
+        <div className="divide-y divide-line rounded-[20px] border border-line bg-surface shadow-[var(--shadow-card)]">
           <Row icon={Info} label={t(ui, 'profile.howNotes')} onClick={() => setSheet('how')} />
           <Row icon={Shield} label={t(ui, 'profile.privacy')} onClick={() => setSheet('privacy')} />
           <Row icon={HardDrive} label={t(ui, 'profile.mode')} value={hasKey || bundledShipped ? t(ui, 'profile.modeLive') : t(ui, 'profile.modeMock')} />
-          <Row icon={Info} label={t(ui, 'profile.version')} value="1.7.0" />
+          <Row icon={Info} label={t(ui, 'profile.version')} value="1.7.1" />
         </div>
 
         <button

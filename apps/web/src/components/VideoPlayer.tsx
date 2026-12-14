@@ -596,25 +596,26 @@ export function PremiumVideoPlayer({
   const { ready, error, mountRef, seek, playbackRate } = player
   const shownTime = dragging ? dragTime : time
   const progress = duration > 0 ? Math.min(100, (shownTime / duration) * 100) : 0
-  const currentChapter = chapters
-    .slice()
-    .reverse()
-    .find((chapter) => time >= chapter.time)
-
   return (
     <div
       id="in-app-player"
       ref={containerRef}
-      className="premium-player relative aspect-video w-full overflow-hidden rounded-[20px] bg-black shadow-[0_14px_38px_-14px_rgba(0,0,0,0.65)] ring-1 ring-white/10"
+      className="premium-player relative aspect-video w-full overflow-hidden rounded-[16px] bg-black shadow-[0_14px_38px_-14px_rgba(0,0,0,0.65)] ring-1 ring-white/10"
       onPointerDown={revealControls}
       onTouchStart={revealControls}
     >
-      {/* Overscanned non-interactive video surface to eliminate edge chrome */}
+      {/* Overscanned non-interactive video surface: the frame is shifted up
+          so YouTube's own title strip at the top falls outside the visible
+          area — only the 16:9 video screen is seen, no title, no chrome. */}
       <div className="pointer-events-none absolute inset-0 overflow-hidden">
-        <div className="absolute inset-0 scale-[1.03]">
+        <div className="absolute -left-[7.5%] -top-[13%] h-[115%] w-[115%]">
           <div ref={mountRef} className="h-full w-full" />
         </div>
       </div>
+
+      {/* Fades the top-left corner so no remnant of YouTube's title overlay
+          can show at the crop edge while playing */}
+      <div className="pointer-events-none absolute left-0 top-0 z-10 h-[16%] w-[82%] bg-gradient-to-br from-black/50 via-black/20 to-transparent" />
 
       {/* Tap & double-tap gesture surface */}
       {playing && !ended ? (
@@ -627,20 +628,12 @@ export function PremiumVideoPlayer({
         />
       ) : null}
 
-      {/* Top HUD: chapter only (no YouTube title/share) */}
+      {/* Top HUD: playback-rate badge only — no title/chapter text on the video screen */}
       <div
-        className={`pointer-events-none absolute inset-x-0 top-0 z-20 flex items-center justify-between gap-2 bg-gradient-to-b from-black/70 via-black/25 to-transparent px-3.5 pb-6 pt-3 transition-opacity duration-300 ${
+        className={`pointer-events-none absolute inset-x-0 top-0 z-20 flex items-center justify-end gap-2 bg-gradient-to-b from-black/70 via-black/25 to-transparent px-3.5 pb-6 pt-3 transition-opacity duration-300 ${
           showControls ? 'opacity-100' : 'opacity-0'
         }`}
       >
-        <div className="min-w-0 flex-1">
-          {currentChapter ? (
-            <span className="inline-flex max-w-full items-center gap-1.5 rounded-full bg-black/55 px-2.5 py-1 text-[10.5px] font-bold text-white/95 backdrop-blur-md ring-1 ring-white/15">
-              <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-accent" />
-              <span className="truncate">{currentChapter.label}</span>
-            </span>
-          ) : null}
-        </div>
         {playbackRate !== 1 ? (
           <span className="shrink-0 rounded-full bg-[#7045d8] px-2.5 py-1 text-[10px] font-extrabold tabular-nums text-white">
             {playbackRate}x
@@ -654,11 +647,11 @@ export function PremiumVideoPlayer({
           <img
             src={`https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`}
             alt=""
-            className="absolute inset-0 h-full w-full scale-[1.03] object-cover opacity-55"
+            className="absolute -left-[7.5%] -top-[13%] h-[115%] w-[115%] object-cover opacity-40"
             loading="lazy"
             referrerPolicy="no-referrer"
           />
-          <div className="absolute inset-0 bg-gradient-to-t from-black via-black/50 to-black/35" />
+          <div className="absolute inset-0 bg-gradient-to-t from-black via-black/55 to-black/75" />
           <button
             type="button"
             onClick={ended ? replay : doToggle}
@@ -920,6 +913,9 @@ export function PremiumVideoPlayer({
 
 /**
  * Self-contained in-app modal player for Practice & Result timestamp clicks.
+ * Video screen only (16:9) — no title bar above the video. The close button
+ * floats over the top-right corner of the screen so it takes no layout space.
+ * `title` is kept only for the dialog's aria-label, never shown visually.
  */
 export function TimestampPlayerModal({
   open,
@@ -944,26 +940,20 @@ export function TimestampPlayerModal({
       onClick={onClose}
     >
       <div
-        className="w-full max-w-[640px] animate-fade-up rounded-[28px] border border-white/10 bg-[#171126] p-3 shadow-2xl"
+        className="relative w-full max-w-[640px] animate-fade-up"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="mb-2.5 flex items-center justify-between gap-3 px-1">
-          <div className="min-w-0">
-            <p className="truncate text-[13px] font-bold text-white">{title}</p>
-            <p className="text-[11px] font-bold tabular-nums text-[#b79cff]">▶ {formatTime(timestamp)}</p>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-white/10 text-white/80 transition-colors hover:bg-white/20 hover:text-white"
-            aria-label="Close"
-          >
-            <X className="h-4 w-4" />
-          </button>
-        </div>
         <PlayerProvider videoId={videoId} initialTime={timestamp} autoPlay>
           <PremiumVideoPlayer videoId={videoId} title={title} />
         </PlayerProvider>
+        <button
+          type="button"
+          onClick={onClose}
+          className="absolute right-2.5 top-2.5 z-30 grid h-8 w-8 shrink-0 place-items-center rounded-full bg-black/55 text-white/85 ring-1 ring-white/20 backdrop-blur-md transition-colors hover:bg-black/75 hover:text-white"
+          aria-label="Close"
+        >
+          <X className="h-4 w-4" />
+        </button>
       </div>
     </div>
   )

@@ -82,7 +82,7 @@ export function LibraryScreen() {
         <section className="animate-fade-up pt-1">
           <div className="flex items-baseline justify-between gap-3">
             <h1 className="text-[32px] font-black tracking-[-0.035em]">{t(ui, 'library.title')}</h1>
-            <span className="rounded-full border border-accent/25 bg-accent-soft px-3 py-1.5 text-[11px] font-extrabold tabular-nums text-accent">
+            <span className="rounded-full border border-line bg-surface px-3 py-1.5 text-[11px] font-extrabold tabular-nums text-accent">
               {t(ui, 'library.items', { n: filtered.length })}
             </span>
           </div>
@@ -136,11 +136,11 @@ export function LibraryScreen() {
         {notesQuery.isLoading ? (
           <div className="mt-4 space-y-2.5">
             {[0, 1, 2].map((i) => (
-              <div key={i} className="skeleton h-[92px] rounded-[20px]" />
+              <div key={i} className="skeleton h-[92px] rounded-[16px]" />
             ))}
           </div>
         ) : notesQuery.isError ? (
-          <div className="mt-4 rounded-[22px] border border-line bg-surface p-5 text-center">
+          <div className="mt-4 rounded-[18px] border border-line bg-surface p-5 text-center">
             <p className="text-[13px] font-semibold text-bad">{errorText(ui, notesQuery.error)}</p>
             <button className="btn btn-primary mt-3 w-full" onClick={() => void notesQuery.refetch()}>
               {t(ui, 'common.tryAgain')}
@@ -177,13 +177,13 @@ export function LibraryScreen() {
             />
           )
         ) : (
-          <div className="mt-4 space-y-2.5">
+          <div className="stagger mt-4 space-y-2.5">
             {filtered.map((note) => {
               const pending = pendingDelete === note.id
               return (
                 <div
                   key={note.id}
-                  className="group lift flex items-stretch gap-2 rounded-[24px] border border-line bg-surface p-2.5 shadow-[var(--shadow-card)]"
+                  className="group lift flex items-stretch gap-2 rounded-[20px] border border-line bg-surface p-2.5 shadow-[var(--shadow-card)]"
                 >
                   <Link
                     to={`/notes/${note.id}`}

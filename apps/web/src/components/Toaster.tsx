@@ -12,7 +12,7 @@ export function Toaster() {
           <div
             key={toast.id}
             role="status"
-            className="animate-fade-up pointer-events-auto flex w-full max-w-[480px] items-center gap-2.5 rounded-full border border-accent/25 bg-surface/95 py-2.5 pl-4 pr-2.5 text-[13.5px] font-semibold shadow-float backdrop-blur-xl"
+            className="animate-pop pointer-events-auto flex w-full max-w-[480px] items-center gap-2.5 rounded-2xl border border-line bg-surface/95 py-2.5 pl-4 pr-2.5 text-[13.5px] font-semibold shadow-float backdrop-blur-xl"
           >
             <Icon
               className={`h-[18px] w-[18px] shrink-0 ${

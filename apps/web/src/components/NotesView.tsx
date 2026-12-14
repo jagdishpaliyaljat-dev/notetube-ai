@@ -131,7 +131,7 @@ function Box({
     good: 'border-good/25 bg-good-soft/70 text-good'
   }[tone]
   return (
-    <div className={`mt-3 rounded-[20px] border p-3.5 ${styles}`}>
+    <div className={`mt-3 rounded-[16px] border p-3.5 ${styles}`}>
       <div className="mb-2 flex items-center gap-1.5 text-[12px] font-extrabold uppercase tracking-wide">
         {icon}
         <span>{title}</span>
@@ -253,7 +253,7 @@ function VisualBlock({ visual }: { visual: SectionVisual }) {
     const left = steps.slice(0, mid)
     const right = steps.slice(mid)
     return (
-      <div className="mt-3 rounded-[20px] border border-line bg-surface2/60 p-3.5">
+      <div className="mt-3 rounded-[16px] border border-line bg-surface2/60 p-3.5">
         <p className="mb-2 text-[10px] font-extrabold uppercase tracking-[0.1em] text-muted">{title}</p>
         <div className="grid grid-cols-2 gap-2">
           {[left, right].map((col, ci) => (
@@ -272,7 +272,7 @@ function VisualBlock({ visual }: { visual: SectionVisual }) {
   }
   if (visual.kind === 'cycle') {
     return (
-      <div className="mt-3 rounded-[20px] border border-line bg-surface2/60 p-3.5">
+      <div className="mt-3 rounded-[16px] border border-line bg-surface2/60 p-3.5">
         <p className="mb-2 text-[10px] font-extrabold uppercase tracking-[0.1em] text-muted">{title}</p>
         <div className="flex flex-wrap items-center gap-1.5">
           {steps.map((s, i) => (
@@ -358,10 +358,10 @@ function SectionBlock({ section, index, videoId, query, onSeek }: { section: Sec
   return (
     <section
       id={`section-${index + 1}`}
-      className="scroll-mt-24 rounded-[26px] border border-line bg-surface p-4 shadow-[var(--shadow-card)] sm:p-5"
+      className="scroll-mt-24 rounded-[20px] border border-line bg-surface p-4 shadow-[var(--shadow-card)] sm:p-5"
     >
       <div className="flex items-start gap-3">
-        <span className="mt-0.5 grid h-9 w-9 shrink-0 place-items-center rounded-full bg-accent text-[11.5px] font-black text-accent-ink shadow-[0_8px_16px_-8px_var(--c-accent)] ring-4 ring-accent-soft">
+        <span className="mt-0.5 grid h-9 w-9 shrink-0 place-items-center rounded-full bg-accent text-[11.5px] font-black text-accent-ink shadow-[0_8px_16px_-8px_var(--c-accent)] ">
           {String(index + 1).padStart(2, '0')}
         </span>
         <div className="min-w-0 flex-1">
@@ -380,7 +380,7 @@ function SectionBlock({ section, index, videoId, query, onSeek }: { section: Sec
       {section.questions?.length ? <VideoQuestions items={section.questions} query={query} /> : null}
 
       {section.subsections?.map((sub, i) => (
-        <div key={i} className="mt-4 rounded-[20px] border border-accent/15 bg-surface2/60 p-3.5">
+        <div key={i} className="mt-4 rounded-[16px] border border-accent/15 bg-surface2/60 p-3.5">
           <div className="flex flex-wrap items-center gap-2">
             <h3 className="text-[14px] font-bold text-ink">
               <RichText text={sub.heading} query={query} />
@@ -436,7 +436,7 @@ export function NotesView({
   return (
     <div className="note-prose">
       {showOverview && (!q || overviewMatch) ? (
-        <div className="mb-3 rounded-[24px] border border-accent/20 bg-accent-soft/40 p-4">
+        <div className="mb-3 rounded-[20px] border border-accent/20 bg-accent-soft/40 p-4">
           <div className="mb-1.5 flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-accent">
             <BookOpen className="h-3.5 w-3.5" /> {t(ui, 'notes.overview')}
           </div>
@@ -463,7 +463,7 @@ export function NotesView({
       </div>
 
       {showSummary && summary.length ? (
-        <div className="mt-4 rounded-[26px] border border-accent/25 border-l-4 border-l-accent bg-accent-soft/60 p-4 shadow-[var(--shadow-card)] sm:p-5">
+        <div className="mt-4 rounded-[20px] border border-accent/25 border-l-4 border-l-accent bg-accent-soft/60 p-4 shadow-[var(--shadow-card)] sm:p-5">
           <div className="mb-3 flex items-center gap-2.5">
             <span className="grid h-9 w-9 place-items-center rounded-full bg-accent text-accent-ink shadow-[0_8px_16px_-8px_var(--c-accent)]">
               <Sparkles className="h-3.5 w-3.5" />

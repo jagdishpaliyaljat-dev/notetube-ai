@@ -109,7 +109,6 @@ export function ResultScreen() {
       <Screen className="pb-10 pt-5">
         <div className="animate-fade-up text-center">
           <div className="relative mx-auto grid h-[176px] w-[176px] place-items-center">
-            <span className="absolute inset-3 rounded-full bg-accent/20 blur-2xl" aria-hidden="true" />
             <svg viewBox="0 0 120 120" className="absolute inset-0 h-full w-full -rotate-90" aria-hidden="true">
               <circle cx="60" cy="60" r="52" strokeWidth="8" className="fill-none stroke-[var(--c-surface-2)]" />
               <circle
@@ -141,7 +140,7 @@ export function ResultScreen() {
           </p>
         </div>
 
-        <div className="card mt-6 grid grid-cols-3 divide-x divide-accent/15 p-1.5">
+        <div className="card mt-6 grid grid-cols-3 divide-x divide-line p-1.5">
           <div className="px-2 py-3 text-center">
             <p className="flex items-center justify-center gap-1 text-[10px] font-bold uppercase tracking-wide text-muted">
               <Check className="h-3 w-3 text-good" /> {t(ui, 'result.correct')}
@@ -251,7 +250,7 @@ export function ResultScreen() {
 function SimpleResultHeader({ onBack }: { onBack: () => void }) {
   const ui = usePrefs((s) => s.uiLang)
   return (
-    <header className="safe-top border-b border-line/60 bg-bg/85 backdrop-blur-xl">
+    <header className="safe-top border-b border-line bg-bg/80 backdrop-blur-xl">
       <div className="mx-auto flex h-14 w-full max-w-[680px] items-center gap-2 px-4">
         <button className="icon-btn -ml-1 border-transparent bg-transparent" onClick={onBack} aria-label={t(ui, 'common.back')}>
           <ArrowLeft className="h-5 w-5" />

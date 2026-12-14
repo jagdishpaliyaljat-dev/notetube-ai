@@ -146,7 +146,7 @@ export function PrintScreen() {
 
   return (
     <div className="print-root">
-      <div className="print-toolbar sticky top-0 z-40 border-b border-line bg-bg/90 backdrop-blur-xl">
+      <div className="print-toolbar sticky top-0 z-40 border-b border-line bg-bg/80 backdrop-blur-xl">
         <div className="mx-auto flex h-14 max-w-[820px] items-center gap-2 px-4">
           <button className="icon-btn -ml-1 border-transparent bg-transparent" onClick={() => navigate(`/notes/${id}`)} aria-label={t(ui, 'common.back')}>
             <ArrowLeft className="h-5 w-5" />

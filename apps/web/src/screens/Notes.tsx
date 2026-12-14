@@ -131,7 +131,7 @@ export function NotesScreen() {
 function SimpleHeader({ onBack }: { onBack: () => void }) {
   const ui = usePrefs((s) => s.uiLang)
   return (
-    <header className="safe-top border-b border-line/60 bg-bg/85 backdrop-blur-xl">
+    <header className="safe-top border-b border-line bg-bg/80 backdrop-blur-xl">
       <div className="mx-auto flex h-14 w-full max-w-[680px] items-center gap-2 px-4">
         <button className="icon-btn -ml-1 border-transparent bg-transparent" onClick={onBack} aria-label={t(ui, 'common.back')}>
           <ArrowLeft className="h-5 w-5" />
@@ -186,14 +186,13 @@ function NotesBody({
 
   return (
     <>
-      <header className="safe-top border-b border-line/60 bg-bg/90 backdrop-blur-xl">
+      <header className="safe-top border-b border-line bg-bg/80 backdrop-blur-xl">
         <div className="mx-auto flex h-14 w-full max-w-[680px] items-center gap-2 px-4">
           <button className="icon-btn -ml-1 shrink-0 border-transparent bg-transparent" onClick={onBack} aria-label={t(ui, 'common.back')}>
             <ArrowLeft className="h-5 w-5" />
           </button>
           <div className="min-w-0 flex-1">
             <p className="truncate text-[14px] font-bold leading-tight">{t(ui, 'common.notes')}</p>
-            <p className="truncate text-[10.5px] font-medium text-muted">{notes.title}</p>
           </div>
           <button
             className={`icon-btn shrink-0 ${searchOpen ? 'border-accent/30 bg-accent-soft text-accent' : ''}`}
@@ -214,13 +213,15 @@ function NotesBody({
       </header>
 
       <Screen className="pt-0">
-        <PremiumVideoPlayer
-          videoId={notes.videoId}
-          title={notes.title}
-          chapters={notes.sections.map((s, i) => ({ time: s.startTime, label: s.heading }))}
-        />
+        <div className="-mx-4">
+          <PremiumVideoPlayer
+            videoId={notes.videoId}
+            title={notes.title}
+            chapters={notes.sections.map((s, i) => ({ time: s.startTime, label: s.heading }))}
+          />
+        </div>
 
-        <section className="animate-fade-up">
+        <section className="animate-fade-up mt-3.5">
           <div className="flex flex-wrap items-center gap-1.5">
             <span className="rounded-full bg-accent px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-wide text-accent-ink">
               {notesLanguageLabel(notes.language, ui)}
@@ -305,7 +306,7 @@ function NotesBody({
           <NotesView notes={notes} query={query} onSeek={seek} />
         </div>
 
-        <div className="mt-4 flex gap-2.5 rounded-[22px] border border-accent/20 bg-accent-soft/50 p-3.5">
+        <div className="mt-4 flex gap-2.5 rounded-[18px] border border-line bg-surface2/60 p-3.5">
           <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-accent" />
           <p className="text-[11px] leading-relaxed text-muted">{t(ui, 'notes.verify')}</p>
         </div>
@@ -314,7 +315,7 @@ function NotesBody({
       </Screen>
 
       <div className="fixed inset-x-0 bottom-0 z-40 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-        <div className="mx-auto flex w-full max-w-[648px] items-center gap-3 rounded-[28px] border border-line bg-surface/95 p-2 shadow-float backdrop-blur-xl">
+        <div className="mx-auto flex w-full max-w-[648px] items-center gap-3 rounded-[20px] border border-line bg-surface/95 p-2 shadow-float backdrop-blur-xl">
           <div className="hidden min-w-0 flex-1 pl-3 sm:block">
             <p className="text-[12.5px] font-extrabold text-ink">{t(ui, 'notes.practice')}</p>
             <p className="mt-0.5 text-[10.5px] text-muted">{t(ui, 'notes.practiceSub', { n: notes.mcqs.length })}</p>

@@ -29,7 +29,7 @@ export function EmptyState({
 }) {
   return (
     <div className="card flex flex-col items-center px-6 py-10 text-center">
-      <div className="mb-4 grid h-16 w-16 place-items-center rounded-full bg-accent-soft text-accent ring-8 ring-accent-soft/45">{icon}</div>
+      <div className="mb-4 grid h-14 w-14 place-items-center rounded-2xl border border-line bg-accent-soft text-accent">{icon}</div>
       <h3 className="text-base font-extrabold tracking-[-0.01em]">{title}</h3>
       {body ? <p className="mt-1.5 max-w-[300px] text-[13.5px] leading-relaxed text-muted">{body}</p> : null}
       {action ? <div className="mt-5">{action}</div> : null}
@@ -39,7 +39,7 @@ export function EmptyState({
 
 export function ErrorBanner({ message, onRetry, retryLabel }: { message: string; onRetry?: () => void; retryLabel: string }) {
   return (
-    <div className="flex items-start gap-3 rounded-3xl border border-[color-mix(in_srgb,var(--c-bad)_30%,transparent)] bg-bad-soft p-4" role="alert">
+    <div className="flex items-start gap-3 rounded-2xl border border-[color-mix(in_srgb,var(--c-bad)_25%,transparent)] bg-bad-soft p-4" role="alert">
       <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-bad" />
       <div className="min-w-0 flex-1">
         <p className="text-[13.5px] leading-relaxed text-ink">{message}</p>

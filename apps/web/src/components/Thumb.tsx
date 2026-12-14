@@ -15,13 +15,12 @@ export function Thumb({ src, alt, duration, className = '', rounded = 'rounded-2
   const [failed, setFailed] = useState(false)
   const ok = Boolean(src) && !failed
   return (
-    <div className={`relative shrink-0 overflow-hidden bg-[linear-gradient(145deg,#2e1a5e_0%,#7045d8_55%,#4a2ca6_100%)] ring-1 ring-black/5 ${rounded} ${className}`}>
+    <div className={`relative shrink-0 overflow-hidden bg-surface2 ring-1 ring-line ${rounded} ${className}`}>
       {ok ? (
         <img src={src ?? ''} alt={alt} loading="lazy" onError={() => setFailed(true)} className="h-full w-full object-cover outline outline-1 -outline-offset-1 outline-black/10 transition-transform duration-500 ease-out group-hover:scale-[1.03]" />
       ) : (
         <div className="grid h-full w-full place-items-center">
-          <div className="absolute inset-0 opacity-40 [background-image:radial-gradient(circle_at_20%_20%,white_0,transparent_42%),radial-gradient(circle_at_80%_75%,#b79cff_0,transparent_38%)]" />
-          <Play className="relative h-6 w-6 text-white/85" fill="currentColor" />
+          <Play className="relative h-6 w-6 text-accent/70" fill="currentColor" />
         </div>
       )}
       {showPlay && ok && (

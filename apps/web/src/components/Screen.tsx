@@ -15,7 +15,7 @@ export function Screen({ children, className = '' }: ScreenProps) {
 export function BackHeader({ title, right, onBack }: { title?: ReactNode; right?: ReactNode; onBack?: () => void }) {
   const navigate = useNavigate()
   return (
-    <header className="safe-top sticky top-0 z-40 -mx-4 mb-4 border-b border-accent/15 bg-bg/85 px-4 backdrop-blur-xl">
+    <header className="safe-top sticky top-0 z-40 -mx-4 mb-4 border-b border-line bg-bg/80 px-4 backdrop-blur-xl">
       <div className="mx-auto flex h-14 max-w-[648px] items-center gap-2">
         <button
           className="icon-btn -ml-1"
