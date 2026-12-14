@@ -206,6 +206,12 @@
   .btn-primary:hover:not(:disabled) {
     background: color-mix(in srgb, var(--c-accent) 88%, black);
   }
+  @media (hover: hover) {
+    .btn-primary:hover:not(:disabled):not(:active) {
+      transform: translateY(-1px);
+      box-shadow: 0 14px 28px -14px color-mix(in srgb, var(--c-accent) 80%, transparent);
+    }
+  }
   .dark .btn-primary:hover:not(:disabled) {
     background: color-mix(in srgb, var(--c-accent) 88%, white);
   }
@@ -452,11 +458,31 @@
 @keyframes page-enter {
   from {
     opacity: 0;
-    transform: translateY(8px);
+    transform: translateY(10px) scale(0.995);
   }
   to {
     opacity: 1;
-    transform: translateY(0);
+    transform: none;
+  }
+}
+
+@keyframes ring-pulse {
+  0% {
+    opacity: 0.65;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.45);
+  }
+}
+
+@keyframes shine-sweep {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(100%);
   }
 }
 
@@ -504,6 +530,12 @@
 }
 .animate-soft-pulse {
   animation: soft-pulse 1.8s ease-in-out infinite;
+}
+.animate-ring-pulse {
+  animation: ring-pulse 1.9s var(--ease-out) infinite;
+}
+.animate-shine {
+  animation: shine-sweep 1.7s ease-in-out infinite;
 }
 .stagger > * {
   animation: fade-up var(--dur-slow) var(--ease-out) both;

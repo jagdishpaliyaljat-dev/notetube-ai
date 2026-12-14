@@ -36,7 +36,9 @@ export function BottomNav() {
                     isActive ? 'translate-y-0 opacity-100' : '-translate-y-1 opacity-0'
                   }`}
                 />
-                <Icon className="h-[22px] w-[22px]" strokeWidth={isActive ? 2.3 : 1.9} />
+                <span key={isActive ? 'on' : 'off'} className={`leading-none ${isActive ? 'animate-pop' : ''}`}>
+                  <Icon className="h-[22px] w-[22px]" strokeWidth={isActive ? 2.3 : 1.9} />
+                </span>
                 <span className="leading-none">{t(ui, key)}</span>
               </>
             )}

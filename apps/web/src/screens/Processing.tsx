@@ -232,7 +232,9 @@ export function ProcessingScreen() {
                   </div>
 
                   <div className="mt-4 h-2 overflow-hidden rounded-full bg-surface2">
-                    <div className="h-full rounded-full bg-accent transition-[width] duration-700 ease-out" style={{ width: `${progress}%` }} />
+                    <div className="relative h-full overflow-hidden rounded-full bg-accent transition-[width] duration-700 ease-out" style={{ width: `${progress}%` }}>
+                      <span aria-hidden="true" className="animate-shine absolute inset-0 bg-gradient-to-r from-transparent via-white/35 to-transparent" />
+                    </div>
                   </div>
 
                   {job.durationSec >= 30 * 60 ? (
@@ -250,7 +252,7 @@ export function ProcessingScreen() {
                     const state = done || i < stepIndex ? 'done' : i === stepIndex ? 'active' : 'todo'
                     const Icon = state === 'done' ? Check : step.icon
                     return (
-                      <li key={step.title} className="flex items-center gap-3 p-3" aria-current={state === 'active' ? 'step' : undefined}>
+                      <li key={step.title} className="animate-fade-up flex items-center gap-3 p-3" style={{ animationDelay: `${i * 70}ms` }} aria-current={state === 'active' ? 'step' : undefined}>
                         <span
                           className={`grid h-11 w-11 shrink-0 place-items-center rounded-full transition-colors ${
                             state === 'done'

@@ -254,9 +254,9 @@ export function PracticeScreen() {
           </div>
         </div>
 
-        <h1 className="mt-4 text-[21px] font-extrabold leading-[1.38] tracking-[-0.015em]">{current.question}</h1>
+        <h1 key={index} className="animate-fade-up mt-4 text-[21px] font-extrabold leading-[1.38] tracking-[-0.015em]">{current.question}</h1>
 
-        <div className="mt-4 space-y-2.5" role="group" aria-label={t(ui, 'practice.question')}>
+        <div key={`opts-${index}`} className="stagger mt-4 space-y-2.5" role="group" aria-label={t(ui, 'practice.question')}>
           {current.options.map((option, i) => {
             const isSelected = selected === i
             const isCorrect = current.correctIndex === i
@@ -277,7 +277,7 @@ export function PracticeScreen() {
                 <span
                   className={`grid h-10 w-10 shrink-0 place-items-center rounded-full border-2 text-[13px] font-extrabold ${
                     revealed && isCorrect
-                      ? 'border-good bg-good text-white'
+                      ? 'animate-pop border-good bg-good text-white'
                       : revealed && isSelected
                         ? 'border-bad bg-bad text-white'
                         : 'border-accent/30 bg-accent-soft text-accent'

@@ -658,8 +658,9 @@ export function PremiumVideoPlayer({
             className="absolute inset-0 grid place-items-center"
             aria-label={ended ? t(ui, 'player.replay') : t(ui, 'a11y.play')}
           >
-            <span className="grid h-[60px] w-[60px] place-items-center rounded-full bg-[#7045d8] text-white shadow-[0_0_0_10px_rgba(255,255,255,0.12),0_18px_40px_-10px_rgba(0,0,0,0.9)] ring-2 ring-white/25 transition-transform duration-200 hover:scale-105 active:scale-95">
-              {ended ? <RotateCcw className="h-6 w-6" /> : <Play className="ml-0.5 h-6 w-6 fill-current" />}
+            <span className="relative grid h-[60px] w-[60px] place-items-center rounded-full bg-[#7045d8] text-white shadow-[0_0_0_10px_rgba(255,255,255,0.12),0_18px_40px_-10px_rgba(0,0,0,0.9)] ring-2 ring-white/25 transition-transform duration-200 hover:scale-105 active:scale-95">
+              <span aria-hidden="true" className="animate-ring-pulse absolute inset-0 rounded-full ring-2 ring-white/50" />
+              {ended ? <RotateCcw className="relative h-6 w-6" /> : <Play className="relative ml-0.5 h-6 w-6 fill-current" />}
             </span>
           </button>
         </div>
@@ -933,14 +934,14 @@ export function TimestampPlayerModal({
   if (!open) return null
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm"
+      className="animate-fade-in fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm"
       role="dialog"
       aria-modal="true"
       aria-label={title}
       onClick={onClose}
     >
       <div
-        className="relative w-full max-w-[640px] animate-fade-up"
+        className="animate-pop relative w-full max-w-[640px]"
         onClick={(e) => e.stopPropagation()}
       >
         <PlayerProvider videoId={videoId} initialTime={timestamp} autoPlay>

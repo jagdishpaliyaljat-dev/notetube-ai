@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import {
@@ -50,6 +50,33 @@ export function ResultScreen() {
 
   const notes = notesQuery.data?.data
   const accuracy = attempt && attempt.total ? Math.round((attempt.score / attempt.total) * 100) : 0
+
+  // Animated score count-up + ring draw (instant under reduced motion)
+  const [displayAccuracy, setDisplayAccuracy] = useState(0)
+  const [ringOn, setRingOn] = useState(false)
+  useEffect(() => {
+    const reduced =
+      typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    if (reduced) {
+      setDisplayAccuracy(accuracy)
+      setRingOn(true)
+      return
+    }
+    let raf = 0
+    const started = performance.now()
+    const tick = (now: number) => {
+      const p = Math.min(1, (now - started) / 900)
+      const eased = 1 - Math.pow(1 - p, 3)
+      setDisplayAccuracy(Math.round(accuracy * eased))
+      if (p < 1) raf = requestAnimationFrame(tick)
+    }
+    raf = requestAnimationFrame(tick)
+    const ringTimer = window.setTimeout(() => setRingOn(true), 60)
+    return () => {
+      cancelAnimationFrame(raf)
+      window.clearTimeout(ringTimer)
+    }
+  }, [accuracy])
   const perfect = Boolean(attempt && attempt.score === attempt.total && attempt.total > 0)
 
   if (attemptQuery.isLoading || notesQuery.isLoading) {
@@ -118,14 +145,14 @@ export function ResultScreen() {
                 strokeWidth="8"
                 strokeLinecap="round"
                 strokeDasharray={2 * Math.PI * 52}
-                strokeDashoffset={2 * Math.PI * 52 * (1 - accuracy / 100)}
+                strokeDashoffset={ringOn ? 2 * Math.PI * 52 * (1 - accuracy / 100) : 2 * Math.PI * 52}
                 className={`fill-none ${perfect ? 'stroke-[var(--c-good)]' : accuracy >= 60 ? 'stroke-[var(--c-accent)]' : 'stroke-[var(--c-bad)]'}`}
                 style={{ transition: 'stroke-dashoffset 900ms cubic-bezier(0.22,1,0.36,1)' }}
               />
             </svg>
             <div>
               <p className="text-[46px] font-black leading-none tracking-tight tabular-nums">
-                {accuracy}
+                {displayAccuracy}
                 <span className="text-[18px] font-extrabold text-muted">%</span>
               </p>
               <p className="mt-1 text-[11px] font-extrabold uppercase tracking-[0.12em] text-muted">{t(ui, 'result.score')}</p>
@@ -181,7 +208,7 @@ export function ResultScreen() {
               {t(ui, 'result.answerKey')} · {attempt.total}
             </span>
           </div>
-          <ol className="space-y-2.5">
+          <ol className="stagger space-y-2.5">
             {review.map(({ q, chosen, position, isWrong }) => {
               return (
                 <li key={position} className="card-flat overflow-hidden">

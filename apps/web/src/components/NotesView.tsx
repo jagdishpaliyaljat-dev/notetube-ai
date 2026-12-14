@@ -12,6 +12,7 @@ import {
 import { formatTime, youtubeUrlAt } from '@/lib/format'
 import type { Definition, Formula, NoteTable, NotesData, Section, SectionVisual, VideoQuestion } from '@/lib/types'
 import { usePlayer } from './VideoPlayer'
+import { Reveal } from './Reveal'
 import { usePrefs } from '@/store/prefs'
 import { t } from '@/lib/i18n'
 
@@ -436,7 +437,8 @@ export function NotesView({
   return (
     <div className="note-prose">
       {showOverview && (!q || overviewMatch) ? (
-        <div className="mb-3 rounded-[20px] border border-accent/20 bg-accent-soft/40 p-4">
+        <Reveal className="mb-3">
+        <div className="rounded-[20px] border border-accent/20 bg-accent-soft/40 p-4">
           <div className="mb-1.5 flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-accent">
             <BookOpen className="h-3.5 w-3.5" /> {t(ui, 'notes.overview')}
           </div>
@@ -444,26 +446,23 @@ export function NotesView({
             <RichText text={notes.overview} query={q} />
           </p>
         </div>
+        </Reveal>
       ) : null}
 
       <div className="space-y-3">
         {sections.map((section) => {
           const index = notes.sections.indexOf(section)
           return (
-            <SectionBlock
-              key={`${section.heading}-${index}`}
-              section={section}
-              index={index}
-              videoId={notes.videoId}
-              query={q}
-              onSeek={onSeek}
-            />
+            <Reveal key={`${section.heading}-${index}`}>
+              <SectionBlock section={section} index={index} videoId={notes.videoId} query={q} onSeek={onSeek} />
+            </Reveal>
           )
         })}
       </div>
 
       {showSummary && summary.length ? (
-        <div className="mt-4 rounded-[20px] border border-accent/25 border-l-4 border-l-accent bg-accent-soft/60 p-4 shadow-[var(--shadow-card)] sm:p-5">
+        <Reveal className="mt-4">
+        <div className="rounded-[20px] border border-accent/25 border-l-4 border-l-accent bg-accent-soft/60 p-4 shadow-[var(--shadow-card)] sm:p-5">
           <div className="mb-3 flex items-center gap-2.5">
             <span className="grid h-9 w-9 place-items-center rounded-full bg-accent text-accent-ink shadow-[0_8px_16px_-8px_var(--c-accent)]">
               <Sparkles className="h-3.5 w-3.5" />
@@ -473,7 +472,7 @@ export function NotesView({
               <p className="text-[10.5px] text-muted">{ui === 'hi' ? 'आख़िरी मिनट रिवीज़न' : 'Last-minute revision'}</p>
             </div>
           </div>
-          <ol className="space-y-2">
+          <ol className="stagger space-y-2">
             {summary.map((line, i) => (
               <li key={i} className="flex gap-2.5 text-[13.5px] leading-[1.7]">
                 <span className="mt-[2px] grid h-6 w-6 shrink-0 place-items-center rounded-full bg-surface text-[10.5px] font-extrabold tabular-nums text-accent ring-1 ring-accent/30">
@@ -486,6 +485,7 @@ export function NotesView({
             ))}
           </ol>
         </div>
+        </Reveal>
       ) : null}
     </div>
   )

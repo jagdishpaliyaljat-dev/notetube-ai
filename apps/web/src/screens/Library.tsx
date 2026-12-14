@@ -90,7 +90,7 @@ export function LibraryScreen() {
         </section>
 
         {/* Search bar */}
-        <div className="relative mt-4">
+        <div className="animate-fade-up relative mt-4" style={{ animationDelay: '60ms' }}>
           <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-accent" />
           <input
             className="field h-[52px] pl-11 pr-12 text-[14px] shadow-[var(--shadow-card)]"
@@ -111,7 +111,7 @@ export function LibraryScreen() {
         </div>
 
         {/* Language filter pills */}
-        <div className="no-scrollbar -mx-4 mt-3 flex items-center gap-1.5 overflow-x-auto px-4 pb-1" role="group" aria-label={t(ui, 'library.filterLang')}>
+        <div className="animate-fade-up no-scrollbar -mx-4 mt-3 flex items-center gap-1.5 overflow-x-auto px-4 pb-1" style={{ animationDelay: '120ms' }} role="group" aria-label={t(ui, 'library.filterLang')}>
           {filters.map((f) => {
             const active = lang === f.value
             return (
@@ -183,7 +183,7 @@ export function LibraryScreen() {
               return (
                 <div
                   key={note.id}
-                  className="group lift flex items-stretch gap-2 rounded-[20px] border border-line bg-surface p-2.5 shadow-[var(--shadow-card)]"
+                  className="group lift flex items-stretch gap-2 rounded-[20px] border border-line bg-surface p-2.5 shadow-[var(--shadow-card)] active:scale-[0.99]"
                 >
                   <Link
                     to={`/notes/${note.id}`}

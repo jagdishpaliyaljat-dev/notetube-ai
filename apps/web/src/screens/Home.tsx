@@ -174,22 +174,22 @@ export function HomeScreen() {
       />
       <Screen className="pb-nav">
         {/* Minimal editorial hero */}
-        <section className="relative animate-fade-up pb-6 pt-3">
+        <section className="relative pb-6 pt-3">
           <div className="relative">
-            <div className="inline-flex items-center gap-2 rounded-full border border-line bg-surface px-3.5 py-1.5">
+            <div className="animate-fade-up inline-flex items-center gap-2 rounded-full border border-line bg-surface px-3.5 py-1.5">
               <span className="h-2 w-2 rounded-full bg-accent" />
               <span className="text-[10.5px] font-extrabold uppercase tracking-[0.14em] text-accent">
                 {t(ui, 'home.kicker')}
               </span>
             </div>
 
-            <h1 className="mt-4 text-[36px] font-black leading-[1.05] tracking-[-0.035em] sm:text-[44px]">
+            <h1 className="animate-fade-up mt-4 text-[36px] font-black leading-[1.05] tracking-[-0.035em] sm:text-[44px]" style={{ animationDelay: '70ms' }}>
               {t(ui, 'home.title')}{' '}
               <span className="text-accent">
                 {t(ui, 'home.titleAccent')}
               </span>
             </h1>
-            <p className="mt-3 max-w-[46ch] text-[14px] leading-relaxed text-muted">
+            <p className="animate-fade-up mt-3 max-w-[46ch] text-[14px] leading-relaxed text-muted" style={{ animationDelay: '140ms' }}>
               {t(ui, 'home.subtitle')}
             </p>
           </div>
@@ -198,7 +198,7 @@ export function HomeScreen() {
         {/* Studio command card */}
         <section
           className="animate-fade-up rounded-[20px] border border-line bg-surface p-4 shadow-[var(--shadow-card)] sm:p-5"
-          style={{ animationDelay: '40ms' }}
+          style={{ animationDelay: '190ms' }}
         >
           <div className="mb-2 flex items-center justify-between gap-2">
             <label className="text-[11px] font-bold uppercase tracking-[0.1em] text-muted" htmlFor="yt-link">

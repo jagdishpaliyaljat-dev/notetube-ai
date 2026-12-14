@@ -16,6 +16,13 @@ export function Reveal({ children, className = '' }: { children: ReactNode; clas
       setInView(true)
       return
     }
+    // Already in (or near) the viewport on mount — reveal immediately
+    // instead of relying solely on the observer's first delivery.
+    const rect = el.getBoundingClientRect()
+    if (rect.top < window.innerHeight && rect.bottom > 0) {
+      setInView(true)
+      return
+    }
     const io = new IntersectionObserver(
       (entries) => {
         if (entries.some((e) => e.isIntersecting)) {
@@ -23,10 +30,15 @@ export function Reveal({ children, className = '' }: { children: ReactNode; clas
           io.disconnect()
         }
       },
-      { threshold: 0.12, rootMargin: '0px 0px -8% 0px' }
+      { threshold: 0, rootMargin: '0px 0px -8% 0px' }
     )
     io.observe(el)
-    return () => io.disconnect()
+    // Safety: never leave content hidden if observer delivery stalls.
+    const fallback = window.setTimeout(() => setInView(true), 2500)
+    return () => {
+      io.disconnect()
+      window.clearTimeout(fallback)
+    }
   }, [])
 
   return (
