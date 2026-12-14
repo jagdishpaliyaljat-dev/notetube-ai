@@ -118,7 +118,8 @@ export function HomeScreen() {
       return api.startGeneration({
         videoId: activeVideoId,
         url: activeVideoUrl,
-        options: { language: notesLang, style, mcqCount }
+        options: { language: notesLang, style, mcqCount },
+        meta: metaQuery.data && metaQuery.data.videoId === activeVideoId ? metaQuery.data : undefined
       })
     },
     onSuccess: (res) => {

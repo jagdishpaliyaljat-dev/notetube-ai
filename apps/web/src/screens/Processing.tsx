@@ -41,7 +41,7 @@ export function ProcessingScreen() {
     enabled: Boolean(jobId),
     refetchInterval: (query) => {
       const status = query.state.data?.status
-      return status === 'done' || status === 'error' || status === 'cancelled' ? false : 1400
+      return status === 'done' || status === 'error' || status === 'cancelled' ? false : 650
     },
     refetchOnWindowFocus: true,
     retry: 2
@@ -57,7 +57,7 @@ export function ProcessingScreen() {
     if (job.status === 'done' && job.notesId && !navigated) {
       setNavigated(true)
       void qc.invalidateQueries({ queryKey: ['stats'] })
-      window.setTimeout(() => navigate(`/notes/${job.notesId}`, { replace: true }), 700)
+      window.setTimeout(() => navigate(`/notes/${job.notesId}`, { replace: true }), 400)
     }
   }, [job, navigated, navigate, qc])
 
@@ -111,6 +111,39 @@ export function ProcessingScreen() {
   const cancelled = job?.status === 'cancelled'
   const done = job?.status === 'done'
   const progress = done ? 100 : Math.max(2, job?.progress ?? 2)
+
+  // Smoothly chase the polled progress so the ring/bar glide continuously
+  // between 650ms polls instead of jumping. Instant under reduced motion.
+  const [displayProgress, setDisplayProgress] = useState(progress)
+  useEffect(() => {
+    if (done) {
+      setDisplayProgress(100)
+      return
+    }
+    if (typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+      setDisplayProgress(progress)
+      return
+    }
+    let current = displayProgress
+    let raf = 0
+    const tick = () => {
+      const diff = progress - current
+      if (Math.abs(diff) < 0.15) {
+        if (current !== progress) {
+          current = progress
+          setDisplayProgress(current)
+        }
+        return
+      }
+      current += diff * 0.09
+      setDisplayProgress(current)
+      raf = requestAnimationFrame(tick)
+    }
+    raf = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(raf)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [progress, done])
+  const shownProgress = done ? 100 : displayProgress
   const errorMessage = job?.errorCode
     ? errorText(ui, job.errorCode)
     : jobQuery.isError
@@ -204,11 +237,12 @@ export function ProcessingScreen() {
               <>
                 <div className="card relative mt-5 overflow-hidden p-5">
                   <div className="flex items-center gap-5">
-                    <ProgressRing value={progress} done={done} />
+                    <ProgressRing value={shownProgress} done={done} />
                     <div className="min-w-0 flex-1">
                       <p className="text-[11px] font-extrabold uppercase tracking-[0.09em] text-accent">
                         {done ? t(ui, 'common.done') : t(ui, 'processing.title')}
                       </p>
+                      <div key={done ? 'done' : stepIndex} className="animate-fade-up">
                       <h1 className="mt-1 text-[19px] font-extrabold leading-tight tracking-tight">
                         {done ? t(ui, 'toast.notesSaved') : steps[Math.min(stepIndex, 3)].title}
                       </h1>
@@ -221,6 +255,7 @@ export function ProcessingScreen() {
                               : t(ui, 'processing.eta', { time: formatEta(job.etaSec, ui) })
                             : t(ui, 'common.loading')}
                       </p>
+                      </div>
                       {job.totalChunks > 1 ? (
                         <div className="mt-2 flex flex-wrap items-center gap-1.5">
                           <span className="rounded-md bg-surface2 px-1.5 py-0.5 text-[10px] font-bold text-muted">
@@ -232,7 +267,7 @@ export function ProcessingScreen() {
                   </div>
 
                   <div className="mt-4 h-2 overflow-hidden rounded-full bg-surface2">
-                    <div className="relative h-full overflow-hidden rounded-full bg-accent transition-[width] duration-700 ease-out" style={{ width: `${progress}%` }}>
+                    <div className="relative h-full overflow-hidden rounded-full bg-accent" style={{ width: `${shownProgress}%` }}>
                       <span aria-hidden="true" className="animate-shine absolute inset-0 bg-gradient-to-r from-transparent via-white/35 to-transparent" />
                     </div>
                   </div>
@@ -254,7 +289,8 @@ export function ProcessingScreen() {
                     return (
                       <li key={step.title} className="animate-fade-up flex items-center gap-3 p-3" style={{ animationDelay: `${i * 70}ms` }} aria-current={state === 'active' ? 'step' : undefined}>
                         <span
-                          className={`grid h-11 w-11 shrink-0 place-items-center rounded-full transition-colors ${
+                          key={state}
+                          className={`grid h-11 w-11 shrink-0 place-items-center rounded-full transition-colors ${state === 'done' ? 'animate-pop' : ''} ${
                             state === 'done'
                               ? 'bg-good-soft text-good'
                               : state === 'active'
@@ -331,6 +367,7 @@ function ProgressRing({ value, done }: { value: number; done: boolean }) {
   const offset = c - (Math.min(100, value) / 100) * c
   return (
     <div className="relative grid shrink-0 place-items-center" style={{ width: size, height: size }}>
+      {!done ? <span aria-hidden="true" className="animate-ring-pulse absolute inset-0 rounded-full ring-2 ring-accent/35" /> : null}
       <svg width={size} height={size} className="-rotate-90" aria-hidden="true">
         <circle cx={size / 2} cy={size / 2} r={r} strokeWidth={stroke} className="fill-none stroke-[var(--c-surface-2)]" />
         <circle
@@ -346,7 +383,7 @@ function ProgressRing({ value, done }: { value: number; done: boolean }) {
       </svg>
       <div className="absolute inset-0 grid place-items-center">
         {done ? (
-          <span className="grid h-10 w-10 place-items-center rounded-full bg-good-soft text-good">
+          <span className="animate-pop grid h-10 w-10 place-items-center rounded-full bg-good-soft text-good">
             <Check className="h-5 w-5" strokeWidth={3} />
           </span>
         ) : (

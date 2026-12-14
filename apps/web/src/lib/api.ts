@@ -333,7 +333,7 @@ async function findCached(videoId: string, options: GenerateOptions): Promise<No
 function computeDemoJob(job: StoredJob): StoredJob {
   if (job.status === 'cancelled' || job.status === 'error' || job.status === 'done') return job
   const elapsed = Date.now() - job.startedAt
-  const totalMs = Math.max(1, job.totalMs ?? 9000)
+  const totalMs = Math.max(1, job.totalMs ?? 3400)
   const p = clamp(elapsed / totalMs, 0, 1)
   const stage: Job['stage'] = p < 0.12 ? 'transcript' : p < 0.7 ? 'notes' : p < 0.86 ? 'summary' : p < 0.96 ? 'mcqs' : p < 1 ? 'pdf' : 'done'
   const next: StoredJob = {
@@ -385,11 +385,11 @@ async function startDemoJob(meta: VideoMeta, options: GenerateOptions): Promise<
     progress: 0,
     doneChunks: 0,
     totalChunks: 1,
-    etaSec: 12,
+    etaSec: 4,
     createdAt: new Date().toISOString(),
     startedAt: Date.now(),
     mode: 'demo',
-    totalMs: 9000,
+    totalMs: 3400,
     transcriptSource: 'mock'
   }
   await persistJob(job)
@@ -404,10 +404,10 @@ async function runLiveJob(job: StoredJob, url: string, apiKey: string, model: st
   let current = job
   let progress = 8
   const timer = window.setInterval(() => {
-    progress = Math.min(87, progress + Math.max(1, Math.round((92 - progress) * 0.07)))
+    progress = Math.min(87, progress + Math.max(1, Math.round((92 - progress) * 0.1)))
     current = { ...current, stage: progress < 14 ? 'transcript' : 'notes', progress }
     void persistJob(current)
-  }, 2600)
+  }, 1200)
 
   try {
     const notes = await generateNotes({
@@ -496,13 +496,20 @@ export const api = {
     videoId: string
     url: string
     options: GenerateOptions
+    meta?: VideoMeta
   }): Promise<{ jobId?: string; notesId?: string }> {
     await ensureInit()
+
+    // Start the meta fetch immediately (or reuse the caller's copy) so it
+    // overlaps the cache lookup instead of stacking after it.
+    const metaPromise =
+      input.meta && input.meta.videoId === input.videoId ? Promise.resolve(input.meta) : fetchMeta(input.url)
+    void metaPromise.catch(() => undefined)
 
     const cached = await findCached(input.videoId, input.options)
     if (cached) return { notesId: cached.id }
 
-    const meta = await fetchMeta(input.url)
+    const meta = await metaPromise
 
     if (!hasApiKey()) {
       const res = await startDemoJob(meta, input.options)

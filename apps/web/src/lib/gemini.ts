@@ -211,7 +211,14 @@ export async function generateNotes(input: GenerateNotesInput): Promise<NotesDat
   const apiKey = input.apiKey.trim() || bundledApiKey()
   if (!apiKey) throw new AppError('API_KEY_INVALID', 'Add your Gemini API key in Profile → AI settings.')
 
-  const model = await resolveModel(apiKey, input.model)
+  // Optimistic: trust the saved model and generate immediately. Listing
+  // models first costs a cold-start round trip on every app launch; if the
+  // model is retired (404) the fallback loop below resolves one lazily.
+  const preferredModel = input.model.trim()
+  const model =
+    preferredModel && !/^gemini-(?:1\.|2\.0|2\.5)/i.test(preferredModel)
+      ? preferredModel
+      : await resolveModel(apiKey, input.model)
   input.onModel?.(model)
 
   const prompt = buildNotesPrompt({
@@ -253,8 +260,10 @@ export async function generateNotes(input: GenerateNotesInput): Promise<NotesDat
   const attempts = [model, ...fallbacks]
 
   let res: Response | null = null
+  let triedList = Boolean(modelCache?.models?.length)
   try {
-    for (const candidate of attempts) {
+    for (let i = 0; i < attempts.length; i++) {
+      const candidate = attempts[i]
       res = await requestRotated(
         `/models/${encodeURIComponent(candidate)}:generateContent`,
         {
@@ -266,6 +275,15 @@ export async function generateNotes(input: GenerateNotesInput): Promise<NotesDat
         apiKey
       )
       if (res.ok || (res.status !== 404 && res.status !== 503) || input.signal?.aborted) break
+      if (i === attempts.length - 1 && !triedList) {
+        triedList = true
+        const models = await listModels(apiKey).catch(() => [] as string[])
+        const next =
+          models.find((m) => m === 'gemini-flash-latest') ??
+          models.find((m) => /flash/.test(m) && !/lite|8b/.test(m)) ??
+          models.find((m) => /flash/.test(m))
+        if (next && !attempts.includes(next)) attempts.push(next)
+      }
     }
   } catch (err) {
     if (input.signal?.aborted) throw new AppError('AI_FAILED', 'Generation cancelled')
