@@ -31,7 +31,6 @@ import { Thumb } from '@/components/Thumb'
 import { Segmented } from '@/components/Segmented'
 import { ErrorBanner, Spinner } from '@/components/StateViews'
 import { Screen } from '@/components/Screen'
-import { Reveal } from '@/components/Reveal'
 
 function RecentRow({ note }: { note: NoteRecord }) {
   const ui = usePrefs((s) => s.uiLang)
@@ -175,31 +174,17 @@ export function HomeScreen() {
       />
       <Screen className="pb-nav">
         {/* Minimal editorial hero */}
-        <section className="relative pb-6 pt-3">
-          <div className="relative">
-            <div className="animate-fade-up inline-flex items-center gap-2 rounded-full border border-line bg-surface px-3.5 py-1.5">
-              <span className="h-2 w-2 rounded-full bg-accent" />
-              <span className="text-[10.5px] font-extrabold uppercase tracking-[0.14em] text-accent">
-                {t(ui, 'home.kicker')}
-              </span>
-            </div>
-
-            <h1 className="animate-fade-up mt-4 text-[36px] font-black leading-[1.05] tracking-[-0.035em] sm:text-[44px]" style={{ animationDelay: '70ms' }}>
-              {t(ui, 'home.title')}{' '}
-              <span className="text-accent">
-                {t(ui, 'home.titleAccent')}
-              </span>
-            </h1>
-            <p className="animate-fade-up mt-3 max-w-[46ch] text-[14px] leading-relaxed text-muted" style={{ animationDelay: '140ms' }}>
-              {t(ui, 'home.subtitle')}
-            </p>
-          </div>
+        <section className="relative pb-4 pt-2">
+          <h1 className="animate-fade-up text-[34px] font-black leading-[1.08] tracking-[-0.035em] sm:text-[42px]">
+            {t(ui, 'home.title')}{' '}
+            <span className="text-accent">{t(ui, 'home.titleAccent')}</span>
+          </h1>
         </section>
 
         {/* Studio command card */}
         <section
           className="animate-fade-up rounded-[20px] border border-line bg-surface p-4 shadow-[var(--shadow-card)] sm:p-5"
-          style={{ animationDelay: '190ms' }}
+          style={{ animationDelay: '110ms' }}
         >
           <div className="mb-2 flex items-center justify-between gap-2">
             <label className="text-[11px] font-bold uppercase tracking-[0.1em] text-muted" htmlFor="yt-link">
@@ -234,7 +219,7 @@ export function HomeScreen() {
               autoCorrect="off"
               spellCheck={false}
               aria-invalid={showFormatError}
-              aria-describedby="yt-help"
+              aria-describedby={showFormatError ? 'yt-help' : undefined}
             />
             <button
               type="button"
@@ -246,9 +231,11 @@ export function HomeScreen() {
             </button>
           </div>
 
-          <p id="yt-help" className={`mt-2 text-[11.5px] ${showFormatError ? 'font-semibold text-bad' : 'text-muted'}`}>
-            {showFormatError ? t(ui, 'home.invalidUrl') : t(ui, 'home.helper')}
-          </p>
+          {showFormatError ? (
+            <p id="yt-help" className="mt-2 text-[11.5px] font-semibold text-bad">
+              {t(ui, 'home.invalidUrl')}
+            </p>
+          ) : null}
 
           {parsedPlaylist && playlistQuery.isLoading ? (
             <div className="mt-3.5 space-y-2 rounded-2xl border border-line/70 bg-surface2/40 p-3">
@@ -359,14 +346,11 @@ export function HomeScreen() {
             </div>
           ) : null}
 
-          <div className="my-4 h-px bg-line/70" />
+          <div className="my-3 h-px bg-line/70" />
 
           {/* Compact preferences */}
-          <div className="space-y-3.5">
+          <div className="space-y-3">
             <div>
-              <span className="mb-1.5 block text-[11px] font-bold uppercase tracking-[0.08em] text-muted">
-                {t(ui, 'home.langLabel')}
-              </span>
               <Segmented<NotesLang>
                 ariaLabel={t(ui, 'home.langLabel')}
                 value={notesLang}
@@ -382,9 +366,9 @@ export function HomeScreen() {
             <div className="grid grid-cols-2 gap-2">
               {(
                 [
-                  { value: 'detailed', title: t(ui, 'home.styleDetailed'), sub: t(ui, 'home.styleDetailedSub') },
-                  { value: 'short', title: t(ui, 'home.styleShort'), sub: t(ui, 'home.styleShortSub') }
-                ] as { value: NotesStyle; title: string; sub: string }[]
+                  { value: 'detailed', title: t(ui, 'home.styleDetailed') },
+                  { value: 'short', title: t(ui, 'home.styleShort') }
+                ] as { value: NotesStyle; title: string }[]
               ).map((opt) => {
                 const active = style === opt.value
                 return (
@@ -393,7 +377,7 @@ export function HomeScreen() {
                     type="button"
                     onClick={() => setStyle(opt.value)}
                     data-active={active}
-                    className={`min-h-[4.25rem] rounded-[16px] border-2 px-3.5 py-3 text-left transition-[background-color,border-color,transform] active:scale-[0.98] ${
+                    className={`min-h-[3.25rem] rounded-[16px] border-2 px-3.5 py-2.5 text-left transition-[background-color,border-color,transform] active:scale-[0.98] ${
                       active
                         ? 'border-accent bg-accent-soft shadow-[var(--shadow-card)]'
                         : 'border-line bg-surface2/40 hover:border-accent/40'
@@ -406,7 +390,6 @@ export function HomeScreen() {
                         {active ? <Check className="h-3 w-3 text-accent-ink" strokeWidth={3.5} /> : null}
                       </span>
                     </span>
-                    <span className="mt-0.5 block text-[10.5px] leading-snug text-muted">{opt.sub}</span>
                   </button>
                 )
               })}
@@ -503,12 +486,6 @@ export function HomeScreen() {
                     aria-label={ui === 'hi' ? 'कस्टम MCQ संख्या' : 'Custom MCQ limit'}
                   />
                 </div>
-              ) : mcqCount === 'auto' ? (
-                <p className="mt-1.5 text-[10.5px] font-medium text-accent">
-                  {ui === 'hi'
-                    ? 'AI वीडियो के हिसाब से अधिकतम संभव प्रश्न बनाएगा (Q&A वीडियो के सभी प्रश्न शामिल)'
-                    : 'AI generates max possible MCQs from the video (includes all Q&As in question videos)'}
-                </p>
               ) : null}
             </div>
           </div>
@@ -520,7 +497,7 @@ export function HomeScreen() {
           ) : null}
 
           <button
-            className="btn btn-primary mt-5 h-[52px] w-full text-[15px] disabled:shadow-none"
+            className="btn btn-primary mt-4 h-[52px] w-full text-[15px] disabled:shadow-none"
             onClick={generate}
             disabled={!canGenerate || blocked}
           >
@@ -528,16 +505,6 @@ export function HomeScreen() {
             {t(ui, 'home.generate')}
             {!start.isPending && canGenerate ? <ArrowRight className="h-4 w-4" /> : null}
           </button>
-
-          <p className="mt-2 text-center text-[10.5px] font-medium text-muted">
-            {meta?.durationSec ? `${formatDuration(meta.durationSec, ui)} · ` : ''}
-            {mcqCount === 'auto'
-              ? ui === 'hi'
-                ? 'Auto (अधिकतम MCQ)'
-                : 'Auto (Max MCQs)'
-              : `${mcqCount} ${t(ui, 'home.mcqUnit')}`}{' '}
-            · {notesLanguageLabel(notesLang, ui)}
-          </p>
         </section>
 
         {/* Key notice: only when no user key and built-in is missing/exhausted */}
@@ -560,7 +527,7 @@ export function HomeScreen() {
         ) : null}
 
         {/* Recent notes */}
-        <section className="mt-7">
+        <section className="mt-5">
           <div className="mb-3 flex items-center justify-between">
             <h2 className="text-[13px] font-extrabold uppercase tracking-[0.08em] text-muted">
               {t(ui, 'home.recent')}
@@ -585,36 +552,15 @@ export function HomeScreen() {
               ))}
             </div>
           ) : (
-            <div className="rounded-[20px] border border-dashed border-line bg-surface px-5 py-8 text-center">
+            <div className="rounded-[20px] border border-dashed border-line bg-surface px-5 py-6 text-center">
               <span className="mx-auto grid h-12 w-12 place-items-center rounded-2xl border border-line bg-accent-soft text-accent">
                 <Sparkles className="h-5 w-5" />
               </span>
               <p className="mt-2 text-[13.5px] font-bold">{t(ui, 'home.recentEmpty')}</p>
-              <p className="mt-1 text-[12px] leading-relaxed text-muted">{t(ui, 'home.recentEmptySub')}</p>
             </div>
           )}
         </section>
 
-        {/* Minimal 3-step rail */}
-        <Reveal>
-        <section className="mb-2 mt-7">
-          <h2 className="mb-3 text-[13px] font-extrabold uppercase tracking-[0.08em] text-muted">
-            {t(ui, 'home.howItWorks')}
-          </h2>
-          <div className="grid grid-cols-3 gap-2">
-            {[
-              { step: '01', text: t(ui, 'home.how1') },
-              { step: '02', text: t(ui, 'home.how2') },
-              { step: '03', text: t(ui, 'home.how3') }
-            ].map((item) => (
-              <div key={item.step} className="rounded-[16px] border border-line bg-surface p-3 shadow-[var(--shadow-card)]">
-                <span className="grid h-7 w-7 place-items-center rounded-full bg-accent-soft text-[10px] font-black tracking-wide text-accent">{item.step}</span>
-                <p className="mt-2 text-[11px] font-semibold leading-snug text-ink/90">{item.text}</p>
-              </div>
-            ))}
-          </div>
-        </section>
-        </Reveal>
       </Screen>
     </>
   )

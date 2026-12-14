@@ -506,7 +506,7 @@ export function ProfileScreen() {
           <Row icon={Info} label={t(ui, 'profile.howNotes')} onClick={() => setSheet('how')} />
           <Row icon={Shield} label={t(ui, 'profile.privacy')} onClick={() => setSheet('privacy')} />
           <Row icon={HardDrive} label={t(ui, 'profile.mode')} value={hasKey || bundledShipped ? t(ui, 'profile.modeLive') : t(ui, 'profile.modeMock')} />
-          <Row icon={Info} label={t(ui, 'profile.version')} value="1.7.3" />
+          <Row icon={Info} label={t(ui, 'profile.version')} value="1.7.5" />
         </div>
 
         <button
